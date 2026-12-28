@@ -26,7 +26,7 @@ const sicht=i=>!i?[0]:doppelt()?(i=i%2?i:i-1,[i,i+1]):[i],seiteVon=id=>{const p=
 const kader=t=>PLAYERS.filter(p=>p.t==t).sort((a,b)=>a.nr-b.nr);
 const farbe=t=>t.kit[0]=='#ffffff'?t.kit[1]:t.kit[0];
 const sticker=(p,neu)=>`<button class="sticker ${istTop(p)?'top':''} ${neu?'frisch':''}" data-karte="${p.id}" style="--a:${farbe(p.t)}" aria-label="${esc(p.name)}, Nummer ${p.nr}${istTop(p)?', Topspieler':''}"><span class="bf">${portrait(p)}${istTop(p)?glanz:''}</span><b class="${/\S{11}/.test(p.name)?'lang':''}">${esc(p.name)}</b></button>`;
-const platz=p=>`<span class="platz" aria-label="Platz ${p.nr} ist noch leer"><i>${p.nr}</i></span>`;
+const platz=p=>`<span class="platz" role="img" aria-label="${esc(p.name)}, Nummer ${p.nr}, fehlt noch"><i>${p.nr}</i><b class="${/\S{11}/.test(p.name)?'lang':''}">${esc(p.name)}</b></span>`;
 function umschlag(){const n=store.neu.length;return`<div class="blatt umschlag"><div class="u-top"><small>Mein Sammelalbum</small><h2>WM 2026</h2></div><div class="u-bild">${pokal}${fuchs}</div>
   <p><b>${count()}</b> von ${PLAYERS.length} Karten</p><p class="schatz"><span>Albumwert <strong>${PLAYERS.reduce((s,p)=>s+(store.have[p.id]?p.wert:0),0).toLocaleString('de-DE')}</strong></span><span>Topspieler <strong>${PLAYERS.filter(p=>istTop(p)&&store.have[p.id]).length} von ${topZahl}</strong></span></p>
   ${n?`<button class="weiter" data-neuseite>${n==1?'1 neue Karte':n+' neue Karten'} einkleben</button>`:`<button class="weiter" data-blatt="1">Album öffnen</button>`}${count()?'':'<p class="u-tipp">Gewinne Karten im Quiz und beim Elfmeterschießen!</p>'}</div>`}
