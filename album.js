@@ -28,7 +28,7 @@ const farbe=t=>t.kit[0]=='#ffffff'?t.kit[1]:t.kit[0];
 const stickerInnen=p=>`<span class="bf">${portrait(p)}${istTop(p)?glanz:''}</span><b class="${/\S{11}/.test(p.name)?'lang':''}">${esc(p.name)}</b>`;
 const sticker=p=>`<button class="sticker ${istTop(p)?'top':''} ${G?.da.has(p.id)?'frisch':''}" data-karte="${p.id}" style="--a:${farbe(p.t)}" aria-label="${esc(p.name)}, Nummer ${p.nr}${istTop(p)?', Topspieler':''}">${stickerInnen(p)}</button>`;
 // Gewonnen, aber noch nicht eingeklebt
-const klebplatz=p=>`<button class="platz ${G?G.id==p.id?'ziel':'':'wartet'}" data-klebe="${p.id}" ${G&&G.id!=p.id?'disabled':''} aria-label="${esc(p.name)} auf Platz ${p.nr} einkleben"><i>${p.nr}</i><b class="${/\S{11}/.test(p.name)?'lang':''}">${esc(p.name)}</b></button>`;
+const klebplatz=p=>`<button class="platz ${G?G.id==p.id?'ziel':'':'wartet'}" data-klebe="${p.id}" ${G?'disabled':''} aria-label="${esc(p.name)} auf Platz ${p.nr} einkleben"><i>${p.nr}</i><b class="${/\S{11}/.test(p.name)?'lang':''}">${esc(p.name)}</b></button>`;
 const platz=p=>`<span class="platz" role="img" aria-label="${esc(p.name)}, Nummer ${p.nr}, fehlt noch"><i>${p.nr}</i><b class="${/\S{11}/.test(p.name)?'lang':''}">${esc(p.name)}</b></span>`;
 function umschlag(){const n=store.neu.length;return`<div class="blatt umschlag"><div class="u-top"><small>${ich().name?'Album von '+esc(ich().name):'Mein Sammelalbum'}</small><h2>WM 2026</h2></div><div class="u-bild">${pokal}${fuchs}</div>
   <p><b>${count()}</b> von ${PLAYERS.length} Karten</p><p class="schatz"><span>Albumwert <strong>${PLAYERS.reduce((s,p)=>s+(store.have[p.id]?p.wert:0),0).toLocaleString('de-DE')}</strong></span><span>Topspieler <strong>${PLAYERS.filter(p=>istTop(p)&&store.have[p.id]).length} von ${topZahl}</strong></span></p>
@@ -57,8 +57,8 @@ async function blaettern(z){z=Math.max(0,Math.min(SEITEN,z));const alt=sicht(HB.
   HB.lock=false;if(h.isConnected)heftZeigen()}
 const blattTu=d=>!G&&blaettern(d=='+'?sicht(HB.i).at(-1)+1:d=='-'?sicht(HB.i)[0]-1:+d);
 
-/* ---------- Geführtes Einkleben ---------- */
-// Karte für Karte: Das Album schlägt die richtige Seite auf, das Kind klebt die Karte ein. Danach klappt es zu und es geht zum Start.
+/* ---------- Automatisches Einkleben ---------- */
+// Läuft von allein: Das Album schlägt die richtige Seite auf, die Karte fliegt auf ihren Platz, dann kommt die nächste. Danach klappt es zu und es geht zum Start.
 let G=null;const warte=ms=>new Promise(r=>setTimeout(r,ms)),ruhe=ms=>calm.matches?0:ms;
 const offeneNeue=()=>store.neu.filter(i=>pid[i]&&store.have[i]).sort((a,b)=>seiteVon(a)-seiteVon(b)||pid[a].nr-pid[b].nr);
 function klebStop(){if(!G)return;G=null;$('#klebe')?.remove();document.querySelectorAll('.flieg').forEach(x=>x.remove());document.body.classList.remove('klebt')}
@@ -68,14 +68,14 @@ function klebStart(id){if(G||HB.lock||!$('#heft'))return;const l=offeneNeue();st
 async function klebWeiter(){const g=G,id=g.liste[0],e=$('#klebe');if(!id)return klebFertig();const p=pid[id];g.id=null;e.className='weg';
   if(!sicht(HB.i).includes(seiteVon(id))){await blaettern(seiteVon(id));if(G!==g)return}
   g.id=id;heftZeigen();const z=$('.platz.ziel');if(!z)return klebStop();const r=g.liste.length;
-  e.innerHTML=`<button class="kkarte" data-klebe aria-label="${esc(p.name)} einkleben">${stickerInnen(p)}</button><div><small>Karte ${g.n-r+1} von ${g.n}</small><p>Kleb <b>${esc(p.name)}</b> auf Platz <b>${p.nr}</b>!</p>${r>1?'<button class="kalle" data-kleballe>Alle auf einmal einkleben</button>':''}</div><button class="rund kzu" data-klebzu aria-label="Später einkleben">${ic('x')}</button>`;
+  e.innerHTML=`<div class="kkarte" aria-hidden="true">${stickerInnen(p)}</div><div><small>Karte ${g.n-r+1} von ${g.n}</small><p><b>${esc(p.name)}</b> kommt auf Platz <b>${p.nr}</b>!</p>${r>1?'<button class="kalle" data-kleballe>Schneller: alle auf einmal</button>':''}</div><button class="rund kzu" data-klebzu aria-label="Später einkleben">${ic('x')}</button>`;
   e.firstChild.className='kkarte sticker '+(istTop(p)?'top':'');e.firstChild.style.setProperty('--a',farbe(p.t));e.className='';
-  z.scrollIntoView({block:'center',behavior:calm.matches?'instant':'smooth'});z.focus({preventScroll:true});g.frei=true;if(store.auto)speak(`Kleb ${p.name} auf Platz ${p.nr}!`)}
+  z.scrollIntoView({block:'center',behavior:calm.matches?'instant':'smooth'});g.frei=true;const viele=g.n>8;if(store.auto&&!viele)speak(p.name+'!');await warte(viele?650:1300);if(G===g&&g.id==id)klebe()}
 async function klebe(){const g=G,k=$('.kkarte'),z=$('.platz.ziel');if(!g?.frei||!k||!z)return;g.frei=false;const id=g.id,p=pid[id];Ton.stop();
   if(!calm.matches){const a=k.getBoundingClientRect(),b=z.getBoundingClientRect(),f=document.createElement('div');f.className=k.className+' flieg';f.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;--a:${farbe(p.t)}`;f.innerHTML=stickerInnen(p);document.body.append(f);k.style.visibility='hidden';
     try{await f.animate([{transform:`translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width})`,transformOrigin:'0 0'},{transform:`translate(${(a.left-b.left)/2}px,${(a.top-b.top)/2-40}px) scale(1.25) rotate(-8deg)`,transformOrigin:'0 0',offset:.55},{transform:'none',transformOrigin:'0 0'}],{duration:480,easing:'ease-in-out'}).finished}catch{}f.remove();if(G!==g)return}
   store.neu=store.neu.filter(i=>i!=id);save();g.da.add(id);g.liste.shift();g.id=null;heftZeigen();const s=$(`.sticker[data-karte="${id}"]`);s?.classList.add('druck');Ton.play('karte');konfetti(istTop(p)?90:30,s);
-  if(g.liste.length)$('#klebe').className='weg';await warte(calm.matches?500:850);if(G===g)klebWeiter()}
+  if(g.liste.length)$('#klebe').className='weg';await warte(g.n>8?450:750);if(G===g)klebWeiter()}
 function klebAlle(){const g=G;if(!g?.frei)return;g.frei=false;Ton.stop();Ton.play('karte');g.liste.forEach(i=>g.da.add(i));g.liste=[];g.id=null;store.neu=[];save();heftZeigen();klebFertig()}
 async function klebFertig(){const g=G,e=$('#klebe');e.innerHTML=`<div class="kfertig" role="status"><p><b>Super!</b> ${g.n==1?'Deine Karte ist':'Alle Karten sind'} eingeklebt.</p></div>`;e.className='';konfetti(140);Ton.play('tor');if(store.auto)speak(`Super! ${g.n==1?'Deine Karte ist':'Alle Karten sind'} eingeklebt.`);
   await warte(1700);if(G!==g)return;await albumZu(g);if(G!==g)return;klebStop();HB.i=0;location.hash='start'}
@@ -88,12 +88,7 @@ async function albumZu(g){const h=$('#heft');HB.lock=true;if(calm.matches){HB.i=
     await warte(650);if(G!==g)return;$('#klebe').className='weg';
     await h.animate([{transform:'none',opacity:1},{transform:'scale(1.06)',opacity:1,offset:.25},{transform:'translateY(55vh) scale(.12) rotate(10deg)',opacity:0}],{duration:620,easing:'ease-in',fill:'forwards'}).finished}catch{}
   HB.lock=false}
-// Karte auf den Platz ziehen
-let kz=null;addEventListener('pointerdown',e=>{const k=e.target.closest?.('.kkarte');if(!k||!G?.frei)return;kz={k,x:e.clientX,y:e.clientY,weit:false};k.setPointerCapture(e.pointerId)});
-addEventListener('pointermove',e=>{if(!kz)return;const x=e.clientX-kz.x,y=e.clientY-kz.y;if(Math.hypot(x,y)>12)kz.weit=true;if(kz.weit)kz.k.style.transform=`translate(${x}px,${y}px) scale(1.12) rotate(-4deg)`});
-const kLos=e=>{if(!kz)return;const{k,weit}=kz,z=$('.platz.ziel');kz=null;if(!weit)return;HB.zieh=Date.now();const r=z?.getBoundingClientRect(),m=45;if(e.type=='pointerup'&&r&&e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m&&e.clientY<r.bottom+m)return klebe();k.style.transform='';if(e.type=='pointerup')toast('Zieh die Karte auf den blinkenden Platz!')};
-addEventListener('pointerup',kLos);addEventListener('pointercancel',kLos);
-function klebTu(id){if(Date.now()-(HB.zieh||0)<350)return;if(G)return klebe();klebStart(id)}
+function klebTu(id){if(!G)klebStart(id)}
 
 // Wischen: im Album blättern, Packung aufreißen
 let wx=null;addEventListener('pointerdown',e=>{const w=e.target.closest?.('#heft,.tuete');wx=w?{x:e.clientX,y:e.clientY,w}:null});
