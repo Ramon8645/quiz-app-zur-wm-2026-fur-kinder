@@ -1,1 +1,24 @@
-# quiz-app-zur-wm-2026-fur-kinder
+# WM-Quiz 2026
+
+Quiz-App für Kinder von 7 bis 9 Jahren, für Tablet und Smartphone.
+
+## Starten
+Die App braucht eine Webadresse, damit YouTube-Videos direkt in der App laufen.
+- Online: den ganzen Ordner auf einen Webspace laden (z. B. per Drag-and-drop bei Netlify). Danach im Browser "Zum Home-Bildschirm" wählen.
+- Zum Ausprobieren am Computer: in diesem Ordner `python3 -m http.server 8000` starten und http://localhost:8000 öffnen.
+
+Ein Doppelklick auf `index.html` geht auch, dann öffnen sich Videos auf YouTube.
+
+## Ändern
+- `fragen.js`: eigene Fragen, eine pro Zeile
+- `videos.js`: Videos austauschen
+- `data.js`: Teams, Spieler, Spiele
+
+## Quellen
+Kader und Ergebnisse: openfootball/worldcup.json (CC0). Flaggen: flag-icons (MIT). Schriften: Andika und Baloo 2 (SIL Open Font License).
+Spielerfotos: Wikimedia Commons, freie Lizenzen. Fotograf, Lizenz und Dateiname stehen für jedes Bild in `fotos.js` und auf der Karte. Die Bilder wurden zugeschnitten; bei CC BY-SA gilt dieselbe Lizenz auch für den Zuschnitt.
+Inoffizielles Fan-Projekt, keine Verbindung zur FIFA.
+
+Kartenwert (`werte.js`): eigener Spielwert bis 99, kein offizielles Rating und kein Marktwert. Berechnet mit `werkzeug/build_werte.py` aus Länderspielen, Toren, Teamerfolg, Bekanntheit und WM-Auszeichnungen. Ab 84 gilt eine Karte als Topspieler (`TOP` in `app.js`). Einzelne Werte lassen sich in `werte.js` ändern.
+
+Elfmeterschießen: `elfer.js`. Tempo, Größe des grünen Felds und Stärke des Torwarts stehen pro Stufe in `ELF` ganz oben.
