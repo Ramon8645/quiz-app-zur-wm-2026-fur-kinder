@@ -223,7 +223,7 @@ function einst(){const row=(k,t,on)=>`<button class="schalter" data-set="${k}" r
 
 /* ---------- Ablauf ---------- */
 let route='';const NAV=[['start','Start','home'],['quiz','Quiz','quiz'],['teams','Teams','team'],['karten','Album','card'],['videos','Videos','video']];
-function zeig(r,c){const neu=route!=r||c;route=r;E=B=null;Ton.stop();zu();document.body.dataset.r=r=='quiz'&&R&&!R.fertig?'spiel':r;app.innerHTML=S[r](c);if(r=='karten')heftZeigen();
+function zeig(r,c){const neu=route!=r||c;route=r;E=B=null;klebStop();Ton.stop();zu();document.body.dataset.r=r=='quiz'&&R&&!R.fertig?'spiel':r;app.innerHTML=S[r](c);if(r=='karten')heftZeigen();
   $('#nav').innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${n[0]==(r=='team'?'teams':r)?'aria-current="page"':''}>${ic(n[2])}<span>${n[1]}</span></a>`).join('');
   if(neu||r=='quiz')scrollTo(0,0);if(r=='quiz'&&R&&!R.fertig){reden.frage=1;if(store.auto&&R.erg[R.i]==null)setTimeout(()=>route=='quiz'&&R&&!R.fertig&&R.erg[R.i]==null&&Ton.any()&&liesFrage(),450)}}
 function gehe(){const h=location.hash.slice(1)||'start',m=/^team-([a-z]{3})$/.exec(h);m?zeig('team',m[1].toUpperCase()):zeig(['start','quiz','teams','karten','videos','elfer','pokale'].includes(h)?h:'start')}
@@ -240,7 +240,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-z
   if('ende'in d)return modal(`<h2>Willst du aufhören?</h2><div class="reihe-b"><button class="weiter" data-zu>Weiterspielen</button><button class="hell" data-anderes>Aufhören</button></div>`,'Quiz beenden');
   if('nochmal'in d)return neueRunde(R.th);if('anderes'in d){R=null;return zeig('quiz')}
   if('prof'in d)return profTu(d.prof,b);if('pok'in d)return pokTu(d.pok);if('teamseite'in d)return zurTeamseite(d.teamseite);
-  if('riss'in d)return reiss();if('naechste'in d)return naechste();if('kleben'in d)return einkleben();if('neuseite'in d)return neueSeite();if('blatt'in d)return blattTu(d.blatt);
+  if('riss'in d)return reiss();if('naechste'in d)return naechste();if('kleben'in d)return einkleben();if('neuseite'in d)return klebStart();if('klebe'in d)return klebTu(d.klebe);if('kleballe'in d)return klebAlle();if('klebzu'in d){klebStop();Ton.stop();return heftZeigen()}if('blatt'in d)return blattTu(d.blatt);
   if('auf'in d){const i=+d.auf;return pk().re[i]?zeigRechnung(i):oeffne(i)};if('taste'in d)return taste(d.taste);
   if('fav'in d){store.fav=store.fav==d.fav?'':d.fav;save();const on=!!store.fav;b.classList.toggle('an',on);b.setAttribute('aria-pressed',on);toast(on?`${by[d.fav].n} ist jetzt dein Lieblingsteam!`:'Lieblingsteam entfernt');if(on){Ton.play('karte');konfetti(50,b)}return}
   if('m'in d){KF.m=d.m;KF.n=60;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#kinhalt').innerHTML=kInhalt();return heftZeigen()}
