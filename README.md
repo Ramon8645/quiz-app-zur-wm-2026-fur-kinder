@@ -22,3 +22,5 @@ Inoffizielles Fan-Projekt, keine Verbindung zur FIFA.
 Kartenwert (`werte.js`): eigener Spielwert bis 99, kein offizielles Rating und kein Marktwert. Berechnet mit `werkzeug/build_werte.py` aus Länderspielen, Toren, Teamerfolg, Bekanntheit und WM-Auszeichnungen. Ab 84 gilt eine Karte als Topspieler (`TOP` in `app.js`). Einzelne Werte lassen sich in `werte.js` ändern.
 
 Elfmeterschießen: `elfer.js`. Tempo, Größe des grünen Felds und Stärke des Torwarts stehen pro Stufe in `ELF` ganz oben.
+
+Kartenpackung und Sammelalbum: `album.js`.

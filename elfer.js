@@ -60,8 +60,8 @@ function elfEnde(){const a=treffer(0),b=treffer(1),sieg=a>b;E.fertig=true;E.phas
   if(sieg){store.elf=(store.elf||0)+1;const p=pick(PLAYERS.filter(p=>!store.have[p.id]&&!store.offen.includes(p.id)));
     if(p){const r=rnd(2)?rechnung(E.l):null;E.neu=[p.id];E.re=[r];store.offen.push(p.id);if(r)store.rech[p.id]=r}}
   save();document.body.dataset.r='elfer';
-  app.innerHTML=`<section class="ergebnis"><div class="e-kopf"><div class="flitz">${fuchs}</div><div><h1>${sieg?'Gewonnen!':'Gut gekämpft!'}</h1><div class="endstand">${flag(E.t)}<strong>${a}:${b}</strong>${flag(E.g)}</div><p>${sieg?'Du hast das Elfmeterschießen gewonnen.':`Diesmal war ${esc((art[E.g.c]||'')+E.g.n)} besser. Versuch es noch einmal!`}</p></div></div>
-  ${E.neu.length?`<h2>Deine Siegerkarte!</h2>${E.re[0]?'<p class="regel">Rechne genau: Du hast einen Versuch.</p>':''}<div class="pack"><div class="dreh">${rueck(0)}</div></div>`:sieg?'<h2>Du hast schon alle Karten!</h2>':''}
+  app.innerHTML=`<section class="ergebnis ${E.neu.length?'':'fertig'}"><div class="e-kopf"><div class="flitz">${fuchs}</div><div><h1>${sieg?'Gewonnen!':'Gut gekämpft!'}</h1><div class="endstand">${flag(E.t)}<strong>${a}:${b}</strong>${flag(E.g)}</div><p>${sieg?'Du hast das Elfmeterschießen gewonnen.':`Diesmal war ${esc((art[E.g.c]||'')+E.g.n)} besser. Versuch es noch einmal!`}</p></div></div>
+  ${E.neu.length?packHtml():sieg?'<h2>Du hast schon alle Karten!</h2>':''}
   <div class="reihe-b"><button class="weiter" data-elf="los">Noch einmal</button><button class="hell" data-elf="ende">Andere Teams</button></div></section>`;scrollTo(0,0);
-  if(sieg){konfetti(200);Ton.play('tor')}if(store.auto)speak(sieg?['Gewonnen!',`${a} zu ${b}.`,...(E.neu.length?['Öffne deine Siegerkarte!']:[])]:['Gut gekämpft!','Versuch es noch einmal.'])}
+  if(sieg){konfetti(200);Ton.play('tor')}if(store.auto)speak(sieg?['Gewonnen!',`${a} zu ${b}.`,...(E.neu.length?['Reiß deine Packung auf!']:[])]:['Gut gekämpft!','Versuch es noch einmal.'])}
 const elfTu=d=>({los:elfStart,ende:()=>zeig('elfer'),bereit:elfBereit,schuss:elfSchuss})[d]();

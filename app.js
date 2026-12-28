@@ -1,6 +1,6 @@
 'use strict';
 const KEY='wmquiz26',$=s=>document.querySelector(s),app=$('#app'),by={};
-const store=Object.assign({have:{},fav:'',lvl:1,runden:0,tore:0,slow:false,auto:true,mute:false,offen:[],rech:{}},(()=>{try{return JSON.parse(localStorage[KEY])}catch{return{}}})());
+const store=Object.assign({have:{},fav:'',lvl:1,runden:0,tore:0,slow:false,auto:true,mute:false,offen:[],rech:{},neu:[]},(()=>{try{return JSON.parse(localStorage[KEY])}catch{return{}}})());
 const save=()=>{try{localStorage[KEY]=JSON.stringify(store)}catch{}};
 TEAMS.forEach(t=>by[t.c]=t);
 const POS=['Torwart','Abwehr','Mittelfeld','Sturm'],POSINFO=['Er beschützt das Tor und darf den Ball mit den Händen fangen.','Er stoppt die Gegner vor dem eigenen Tor.','Er verbindet Abwehr und Sturm und verteilt die Bälle.','Er spielt ganz vorne und will Tore schießen.'];
@@ -100,10 +100,9 @@ function taste(t){if(!RE||!$('#ein'))return;const r=pk().re[RE.i],o=$('#ein'),ti
   o.className='';o.textContent=RE.ein||'?';Ton.play('tip')}
 const erledigt=id=>{store.offen=store.offen.filter(x=>x!=id);delete store.rech[id];save()};
 // Falsch gerechnet: Karte zählt nicht. Der Spieler kann in einer späteren Runde neu gewonnen werden.
-function verliere(i){pk().aus.push(i);erledigt(pk().neu[i]);const b=document.querySelector(`[data-auf="${i}"]`);if(b)b.outerHTML=rueck(i)}
-const rueck=i=>{const r=pk().re[i],aus=pk().aus.includes(i);return`<button class="rueck ${aus?'aus':r?'':'frei'}" data-auf="${i}" aria-label="Karte ${i+1}: ${aus?'verloren':r?`Rechnung ${zeichen(r)} lösen`:'aufdecken'}" ${aus?'disabled':''} ${pk().auf.includes(i)?'hidden':''}>${aus?ic('x'):`<svg viewBox="-55 -55 110 110">${ball(0,0,42)}</svg>`}<b>${aus?'Verloren':r?zeichen(r):'Tipp mich!'}</b></button>`};
-function oeffne(i){if(pk().auf.includes(i)||pk().aus.includes(i))return;const p=pid[pk().neu[i]];zu();pk().auf.push(i);store.have[p.id]=1;erledigt(p.id);if(route!='quiz'&&route!='elfer')return;
-  const b=document.querySelector(`[data-auf="${i}"]`),w=b.parentElement;b.hidden=true;w.insertAdjacentHTML('beforeend',karte(p));w.classList.add('offen');Ton.play('karte');konfetti(istTop(p)?160:40,w);if(istTop(p)){w.classList.add('jubel');setTimeout(()=>Ton.play('tor'),350)}w.querySelector('.karte').focus({preventScroll:true});w.scrollIntoView({block:'nearest'});speak(istTop(p)?['Wow, ein Topspieler!',p.name+'!',p.t.n,`Wert ${p.wert}`]:[p.name+'!',p.t.n,`Wert ${p.wert}`])}
+function verliere(i){pk().aus.push(i);erledigt(pk().neu[i]);const b=document.querySelector(`[data-auf="${i}"]`);if(b)b.outerHTML=rueck(i);const f=$('#packfuss');if(f)f.innerHTML=packFuss()}
+const rueck=i=>{const r=pk().re[i],aus=pk().aus.includes(i);return`<button class="rueck ${aus?'aus':r?'':'frei'}" data-auf="${i}" aria-label="Karte ${i+1}: ${aus?'verloren':r?`Rechnung ${zeichen(r)} lösen`:'aufdecken'}" ${aus?'disabled':''} >${aus?ic('x'):`<svg viewBox="-55 -55 110 110">${ball(0,0,42)}</svg>`}<b>${aus?'Verloren':r?zeichen(r):'Tipp mich!'}</b></button>`};
+function oeffne(i){if(pk().auf.includes(i)||pk().aus.includes(i))return;const p=pid[pk().neu[i]];zu();pk().auf.push(i);store.have[p.id]=1;if(!store.neu.includes(p.id))store.neu.push(p.id);erledigt(p.id);umdrehen(i)}
 
 /* ---------- Karten ---------- */
 const TOP=84,istTop=p=>p.wert>=TOP,topZahl=PLAYERS.filter(istTop).length;
@@ -137,7 +136,7 @@ S.start=()=>{const w=['ESP','ARG','ENG'].map(c=>by[c]),f=by[store.fav];
   <h1>WM-Quiz 2026</h1><div class="buehne"><button class="flitz" data-flitz aria-label="Flitz etwas fragen">${fuchs}</button><button class="kick" data-kick aria-label="Ball kicken"><svg viewBox="-55 -55 110 110">${ball(0,0,50)}</svg></button><p class="blase" id="blase">Hallo, ich bin Flitz! Tipp mich an.</p></div>
   <a class="gross-knopf" href="#quiz">${ic('quiz')} ${R&&!R.fertig?'Weiterspielen':'Quiz spielen'}</a></section>
   <section class="kacheln"><a href="#elfer" class="k5"><span>${torbild}</span><b>Elfmeterschießen</b><small>Schieß Tore und halte den Ball!</small></a><a href="#teams" class="k1"><span class="fl">${['BRA','GER','JPN'].map(c=>flag(by[c])).join('')}</span><b>Teams</b><small>48 Länder entdecken</small></a>
-  <a href="#karten" class="k2"><span class="kt">${trikot(by.ARG,10)}${trikot(by.FRA,10)}</span><b>Meine Karten</b><small>${count()} von ${PLAYERS.length} gesammelt</small></a>
+  <a href="#karten" class="k2"><span class="kt">${trikot(by.ARG,10)}${trikot(by.FRA,10)}</span><b>Mein Album</b><small>${count()} von ${PLAYERS.length} gesammelt</small></a>
   <a href="#videos" class="k3"><span>${ic('video')}</span><b>Videos</b><small>Schauen und staunen</small></a>
   <a href="#${f?'team-'+f.c.toLowerCase():'teams'}" class="k4"><span>${f?flag(f):ic('heart')}</span><b>${f?esc(f.n):'Mein Team'}</b><small>${f?'Dein Lieblingsteam':'Such dir eins aus'}</small></a></section>
   <section class="band podium"><div class="titel"><h2>So endete die WM</h2>${sayBtn('podium','','klein')}</div><div class="stufen">${[1,0,2].map(i=>`<a href="#team-${w[i].c.toLowerCase()}" class="p${i+1}">${i?'':pokal}${flag(w[i])}<b>${w[i].n}</b><i>${i+1}</i></a>`).join('')}</div><p class="finale">Finale: Spanien 1:0 Argentinien, nach Verlängerung</p></section>
@@ -172,12 +171,12 @@ function fertigFrage(f,gut){document.querySelectorAll('[data-antw]').forEach(b=>
 function weiter(){Ton.stop();if(R.i<R.qs.length-1){R.i++;R.weg=[];zeig('quiz')}else{const s=R.pts>=R.qs.length*1.6?3:R.pts>=R.qs.length?2:1;R.fertig=true;R.sterne=s;store.runden++;
     const neu=[],alt=store.offen.filter(i=>pid[i]&&!store.have[i]),offen=mix(PLAYERS.filter(p=>!store.have[p.id]&&!alt.includes(p.id))),fav=offen.filter(p=>p.t.c==store.fav),stars=offen.filter(p=>STARS.some(x=>x[0]==p.name));
     if(fav[0])neu.push(fav[0]);if(stars[0]&&!neu.includes(stars[0]))neu.push(stars[0]);for(const p of offen){if(neu.length>=s+R.l)break;if(!neu.includes(p))neu.push(p)}
-    R.neu=[...alt,...mix(neu.slice(0,s+R.l)).map(p=>p.id)].slice(0,12);R.auf=[];R.aus=[];
+    R.neu=[...alt,...mix(neu.slice(0,s+R.l)).map(p=>p.id)].slice(0,12);R.auf=[];R.aus=[];R.riss=false;R.k=0;
     let k=0;R.re=R.neu.map(id=>alt.includes(id)?store.rech[id]||null:k++%2?rechnung(R.l):null); // jede zweite neue Karte mit Rechnung
     store.offen=[...R.neu];store.rech=Object.fromEntries(R.neu.map((id,i)=>[id,R.re[i]]).filter(x=>x[1]));save();zeig('quiz');setTimeout(()=>{konfetti(200);Ton.play('tor')},300);
-    if(store.auto)setTimeout(()=>route=='quiz'&&R?.fertig&&speak(`Super gespielt! Du hast ${R.erg.filter(Boolean).length} Tore geschossen. Öffne deine Karten! Bei manchen musst du rechnen. Du hast nur einen Versuch.`),900)}}
-const ergebnis=()=>`<section class="ergebnis"><div class="e-kopf"><div class="flitz">${fuchs}</div><div><h1>${['','Gut gekämpft!','Stark gespielt!','Weltklasse!'][R.sterne]}</h1><div class="sterne" role="img" aria-label="${R.sterne} von 3 Sternen">${[1,2,3].map(i=>`<span class="${i<=R.sterne?'an':''}" style="--d:${i*.25}s">${ic('star')}</span>`).join('')}</div><p>${R.erg.filter(Boolean).length} Tore aus ${R.qs.length} Schüssen, Stufe ${STUFEN[R.l].n}</p></div></div>
-  ${R.neu.length?`<h2>Öffne deine Karten!</h2><p class="regel">Karten mit Rechnung: Du hast einen Versuch.</p><div class="pack">${R.neu.map((id,i)=>`<div class="dreh ${R.auf.includes(i)?'offen':''}">${rueck(i)}${R.auf.includes(i)?karte(pid[id]):''}</div>`).join('')}</div>`:'<h2>Du hast schon alle Karten!</h2>'}
+    if(store.auto)setTimeout(()=>route=='quiz'&&R?.fertig&&speak(`Super gespielt! Du hast ${R.erg.filter(Boolean).length} Tore geschossen. Reiß deine Packung auf!`),900)}}
+const ergebnis=()=>`<section class="ergebnis ${R.riss?'offenes':''} ${!R.neu.length||R.k>=R.neu.length?'fertig':''}"><div class="e-kopf"><div class="flitz">${fuchs}</div><div><h1>${['','Gut gekämpft!','Stark gespielt!','Weltklasse!'][R.sterne]}</h1><div class="sterne" role="img" aria-label="${R.sterne} von 3 Sternen">${[1,2,3].map(i=>`<span class="${i<=R.sterne?'an':''}" style="--d:${i*.25}s">${ic('star')}</span>`).join('')}</div><p>${R.erg.filter(Boolean).length} Tore aus ${R.qs.length} Schüssen, Stufe ${STUFEN[R.l].n}</p></div></div>
+  ${R.neu.length?packHtml():'<h2>Du hast schon alle Karten!</h2>'}
   <div class="reihe-b"><button class="weiter" data-nochmal>${ic('quiz')} Noch einmal</button><button class="hell" data-anderes>Anderes Thema</button></div></section>`;
 
 S.teams=()=>kopf('Alle 48 Teams','start')+`<div class="filter"><label class="such"><span>Land suchen</span><input id="tsuche" type="search" autocomplete="off" placeholder="Zum Beispiel Japan"></label></div><div class="gruppen">${'ABCDEFGHIJKL'.split('').map(g=>`<section><h2>Gruppe ${g}</h2><div>${TEAMS.filter(t=>t.g==g).map(t=>`<a href="#team-${t.c.toLowerCase()}" data-n="${esc(norm(t.n))}">${flag(t)}<b>${esc(t.n)}</b>${store.fav==t.c?ic('heart'):''}</a>`).join('')}</div></section>`).join('')}</div><p class="leer" hidden>Kein Land gefunden.</p>`;
@@ -189,11 +188,12 @@ S.team=c=>{const t=by[c];if(!t)return S.teams();reden.team=[t.n+'.',`Die Hauptst
   <section class="spiele"><h2>Die Spiele</h2><ul>${MATCHES.filter(m=>m[0]==c||m[1]==c).map(m=>{const a=m[0]==c?0:1,g=by[m[1-a]],x=m[2+a],y=m[3-a],px=m[6][a],py=m[6][1-a],w=x>y||px>py?'sieg':x==y&&px==py?'remis':'nieder';return`<li class="${w}"><small>${RN[m[4]]}${m[4]?'':' '+t.g}</small><a href="#team-${g.c.toLowerCase()}">${flag(g)}${esc(g.n)}</a><b>${x}:${y}</b><em>${{sieg:'Sieg',remis:'Unentschieden',nieder:'Niederlage'}[w]}${m[5]=='p'?`, ${px}:${py} im Elfmeterschießen`:m[5]=='v'?' nach Verlängerung':''}</em>${spielFilm(m,'Highlights')}</li>`}).join('')}</ul></section>
   <section><h2>Die Spieler</h2><p>${teamCount(t)} von 26 Karten gesammelt</p>${POS.map((n,i)=>`<h3>${n}</h3><div class="karten">${t.p.filter(p=>p[2]==i).map(p=>karte(pid[t.c+p[0]])).join('')}</div>`).join('')}</section></div>`};
 
-const KF={q:'',t:'',p:'',m:'1',n:60};
+const KF={q:'',t:'',p:'',m:'0',n:60};
 const kListe=()=>{const q=norm(KF.q.trim()),l=PLAYERS.filter(p=>(!q||norm(p.name).includes(q))&&(!KF.t||p.t.c==KF.t)&&(KF.p===''||p.pos==KF.p)&&store.have[p.id]&&(KF.m!='2'||istTop(p)));return KF.m=='2'?l.sort((a,b)=>b.wert-a.wert):l};
 const kGitter=()=>{const l=kListe();return`${count()?`<p class="anz">${l.length} ${l.length==1?'Karte':'Karten'}</p>`:''}${l.length?`<div class="karten">${l.slice(0,KF.n).map(p=>karte(p)).join('')}</div>`:`<p class="leer">${!count()?'Dein Album ist noch leer. Spiel ein Quiz oder gewinne im Elfmeterschießen. Dann bekommst du Karten!':KF.m=='2'&&!PLAYERS.some(p=>istTop(p)&&store.have[p.id])?'Du hast noch keinen Topspieler. Spiel weiter und sammle!':'Keine Karte gefunden.'}</p>`}${l.length>KF.n?'<button class="weiter" data-mehr>Mehr Karten zeigen</button>':''}`};
-S.karten=()=>kopf('Meine Karten','start')+`<div class="album"><b>${count()}</b> von ${PLAYERS.length} im Album<span class="schatz"><span>Albumwert <strong>${PLAYERS.reduce((s,p)=>s+(store.have[p.id]?p.wert:0),0).toLocaleString('de-DE')}</strong></span><span>Topspieler <strong>${PLAYERS.filter(p=>istTop(p)&&store.have[p.id]).length} von ${topZahl}</strong></span></span><span class="balken"><i style="width:${Math.max(count()?1:0,count()/PLAYERS.length*100)}%"></i></span></div>
-  <div class="filter" ${count()?'':'hidden'}><div class="um" role="group" aria-label="Welche Karten"><button data-m="1" aria-pressed="${KF.m=='1'}">Meine Karten</button><button data-m="2" aria-pressed="${KF.m=='2'}">Topspieler</button></div>
+const KT=[['0','Album'],['1','Meine Karten'],['2','Topspieler']];
+S.karten=()=>kopf('Mein Album','start')+`<div class="ktabs"><div class="um" role="group" aria-label="Ansicht">${KT.map(t=>`<button data-m="${t[0]}" aria-pressed="${KF.m==t[0]}">${t[1]}</button>`).join('')}</div></div><div id="kinhalt">${kInhalt()}</div>`;
+const kInhalt=()=>KF.m=='0'?heftHtml():`<div class="filter" ${count()?'':'hidden'}>
   <label class="such"><span>Spieler suchen</span><input id="ksuche" type="search" autocomplete="off" placeholder="Name" value="${esc(KF.q)}"></label>
   <label><span>Team</span><select id="kteam"><option value="">Alle Teams</option>${TEAMS.map(t=>`<option value="${t.c}" ${KF.t==t.c?'selected':''}>${esc(t.n)}</option>`).join('')}</select></label>
   <label><span>Position</span><select id="kpos"><option value="">Alle</option>${POS.map((n,i)=>`<option value="${i}" ${KF.p===String(i)?'selected':''}>${n}</option>`).join('')}</select></label></div><div id="gitter">${kGitter()}</div>`;
@@ -219,8 +219,8 @@ function einst(){const row=(k,t,on)=>`<button class="schalter" data-set="${k}" r
   <claude-share></claude-share><button class="hell" data-reset>Spielstand löschen</button>`,'Einstellungen')}
 
 /* ---------- Ablauf ---------- */
-let route='';const NAV=[['start','Start','home'],['quiz','Quiz','quiz'],['teams','Teams','team'],['karten','Karten','card'],['videos','Videos','video']];
-function zeig(r,c){const neu=route!=r||c;route=r;E=null;Ton.stop();zu();document.body.dataset.r=r=='quiz'&&R&&!R.fertig?'spiel':r;app.innerHTML=S[r](c);
+let route='';const NAV=[['start','Start','home'],['quiz','Quiz','quiz'],['teams','Teams','team'],['karten','Album','card'],['videos','Videos','video']];
+function zeig(r,c){const neu=route!=r||c;route=r;E=null;Ton.stop();zu();document.body.dataset.r=r=='quiz'&&R&&!R.fertig?'spiel':r;app.innerHTML=S[r](c);if(r=='karten')heftZeigen();
   $('#nav').innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${n[0]==(r=='team'?'teams':r)?'aria-current="page"':''}>${ic(n[2])}<span>${n[1]}</span></a>`).join('');
   if(neu||r=='quiz')scrollTo(0,0);if(r=='quiz'&&R&&!R.fertig){reden.frage=1;if(store.auto&&R.erg[R.i]==null)setTimeout(()=>route=='quiz'&&R&&!R.fertig&&R.erg[R.i]==null&&Ton.any()&&liesFrage(),450)}}
 function gehe(){const h=location.hash.slice(1)||'start',m=/^team-([a-z]{3})$/.exec(h);m?zeig('team',m[1].toUpperCase()):zeig(['start','quiz','teams','karten','videos','elfer'].includes(h)?h:'start')}
@@ -236,19 +236,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-z
   if('thema'in d)return neueRunde(d.thema);if('antw'in d)return antwort(+d.antw);if('weiter'in d)return weiter();
   if('ende'in d)return modal(`<h2>Willst du aufhören?</h2><div class="reihe-b"><button class="weiter" data-zu>Weiterspielen</button><button class="hell" data-anderes>Aufhören</button></div>`,'Quiz beenden');
   if('nochmal'in d)return neueRunde(R.th);if('anderes'in d){R=null;return zeig('quiz')}
+  if('riss'in d)return reiss();if('naechste'in d)return naechste();if('kleben'in d)return einkleben();if('neuseite'in d)return neueSeite();if('blatt'in d)return blattTu(d.blatt);
   if('auf'in d){const i=+d.auf;return pk().re[i]?zeigRechnung(i):oeffne(i)};if('taste'in d)return taste(d.taste);
   if('fav'in d){store.fav=store.fav==d.fav?'':d.fav;save();const on=!!store.fav;b.classList.toggle('an',on);b.setAttribute('aria-pressed',on);toast(on?`${by[d.fav].n} ist jetzt dein Lieblingsteam!`:'Lieblingsteam entfernt');if(on){Ton.play('karte');konfetti(50,b)}return}
-  if('m'in d){KF.m=d.m;KF.n=60;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x==b));return $('#gitter').innerHTML=kGitter()}
+  if('m'in d){KF.m=d.m;KF.n=60;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#kinhalt').innerHTML=kInhalt();return heftZeigen()}
   if('mehr'in d){KF.n+=60;return $('#gitter').innerHTML=kGitter()}
   if('vtab'in d){VF.tab=d.vtab;Ton.play('tip');document.querySelectorAll('[data-vtab]').forEach(x=>x.setAttribute('aria-pressed',x==b));return vNeu()}
   if('film'in d){Ton.stop();return modal(`<h2>${esc(d.titel)}</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${d.film}?autoplay=1&rel=0&playsinline=1&hl=de" title="${esc(d.titel)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p>Von ${esc(d.von)}. <a href="https://www.youtube.com/watch?v=${d.film}" target="_blank" rel="noopener">Läuft nicht? Auf YouTube öffnen</a></p>`,d.titel)}
   if('einst'in d)return einst();
   if('set'in d){store[d.set]=!store[d.set];save();const on=d.set=='mute'?!store.mute:store[d.set];b.setAttribute('aria-checked',on);if(d.set=='slow')speak('So klinge ich jetzt.');else if(on)Ton.play('tip');return}
-  if('reset'in d){if(b.dataset.reset!='ja'){b.dataset.reset='ja';b.textContent='Wirklich alles löschen? Noch einmal tippen.';return}store.have={};store.offen=[];store.rech={};store.fav='';store.runden=store.tore=store.elf=0;R=null;save();gehe();return toast('Spielstand gelöscht')}
+  if('reset'in d){if(b.dataset.reset!='ja'){b.dataset.reset='ja';b.textContent='Wirklich alles löschen? Noch einmal tippen.';return}store.have={};store.offen=[];store.rech={};store.neu=[];HB.i=0;store.fav='';store.runden=store.tore=store.elf=0;R=null;save();gehe();return toast('Spielstand gelöscht')}
   if(b.matches('a[href^="#"]')){Ton.play('tip');if(b.hash==location.hash){e.preventDefault();gehe()}}});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id=='tsuche'){const q=norm(t.value.trim());let n=0;document.querySelectorAll('.gruppen section').forEach(s=>{let k=0;s.querySelectorAll('a').forEach(a=>{const ok=a.dataset.n.includes(q);a.hidden=!ok;k+=ok});s.hidden=!k;n+=k});$('.leer').hidden=n>0;return}
   if(t.dataset.elfwahl){ELFW[t.dataset.elfwahl]=t.value;t.parentElement.querySelector('.flag').outerHTML=flag(by[t.value]);return}
+  if(t.id=='hteam')return blaettern(+t.value);
   const f={vteam:'t',vrunde:'r'}[t.id];if(f){VF[f]=t.value;return vNeu()}
   const k={ksuche:'q',kteam:'t',kpos:'p'}[t.id];if(k){KF[k]=t.value;KF.n=60;$('#gitter').innerHTML=kGitter()}});
 document.addEventListener('keydown',e=>{const m=$('#modal');if(m.hidden)return;if(e.key=='Escape')return zu();if(RE&&$('#ein')){if(/^\d$/.test(e.key))return taste(e.key);if(e.key=='Backspace')return taste('weg');if(e.key=='Enter'&&!e.target.matches('.zu,.say')){e.preventDefault();return taste('ok')}}if(e.key=='Tab'){const f=[...m.querySelectorAll('button,a,iframe')];if(!f.length)return;if(e.shiftKey&&document.activeElement==f[0]){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&document.activeElement==f.at(-1)){e.preventDefault();f[0].focus()}}});
