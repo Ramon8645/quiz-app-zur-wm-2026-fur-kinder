@@ -119,7 +119,9 @@ function zeigKarte(id){const p=pid[id],T=[`${p.name}. ${p.t.n}. Rückennummer ${
   <div class="reihe-b">${blaettern?`<button class="rund" data-karte="${L.at(i-1)}" aria-label="Vorige Karte">${ic('back')}</button>`:''}${sayBtn('k')}${blaettern?`<button class="rund" data-karte="${L[(i+1)%L.length]}" aria-label="Nächste Karte">${ic('next')}</button>`:''}</div>`,p.name)}
 
 /* ---------- Spiel- und Tor-Videos ---------- */
-const film=(id,titel,innen,cls='',von='FIFA')=>embed?`<button class="${cls}" data-film="${id}" data-titel="${esc(titel)}" data-von="${esc(von)}">${innen}</button>`:`<a class="${cls}" href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">${innen}</a>`;
+// Die FIFA sperrt ihre Videos auf fremden Seiten, claude.ai sperrt alle fremden Fenster. Beides geht nur auf YouTube, mit Hinweis vorher.
+const film=(id,titel,innen,cls='',von='FIFA')=>`<button class="${cls}" ${embed&&von!='FIFA'?'data-film':'data-yt'}="${id}" data-titel="${esc(titel)}" data-von="${esc(von)}">${innen}</button>`;
+const zuYoutube=d=>modal(`<h2>${esc(d.titel)}</h2><div class="raus">${ic('video')}<p><b>Dieses Video läuft nur auf YouTube.</b><br>Dabei verlässt du das WM-Quiz. Frag zuerst einen Erwachsenen!</p></div><div class="reihe-b"><button class="weiter" data-zu>Hier bleiben</button><a class="hell" href="https://www.youtube.com/watch?v=${d.yt}" target="_blank" rel="noopener" data-raus>Auf YouTube ansehen</a></div><p class="mitte">Video von ${esc(d.von)}</p>`,d.titel);
 const spielFilm=(m,txt)=>{const id=HIGHLIGHTS[m[0]+m[1]];return id?film(id,`${by[m[0]].n} gegen ${by[m[1]].n}`,ic('video')+`<span>${txt}</span>`,'film'):''};
 const torFilme=p=>(TORE[p.id]||[]).map(v=>film(v[0],`${p.name}: ${v[1]}`,ic('video')+`<span>${esc(v[1])}</span>`,'film')).join('');
 /* ---------- Fenster ---------- */
@@ -202,23 +204,24 @@ const kInhalt=()=>KF.m=='0'?heftHtml():`<div class="filter" ${count()?'':'hidden
   <label><span>Position</span><select id="kpos"><option value="">Alle</option>${POS.map((n,i)=>`<option value="${i}" ${KF.p===String(i)?'selected':''}>${n}</option>`).join('')}</select></label></div><div id="gitter">${kGitter()}</div>`;
 
 const BILD={ball:ballbild,tor:torbild,rasen:rasenbild,krake:krakebild,fuchs,pokal,trikot:trikot(by.GER,10),kreis:trikot(by.ESP,1)};
-const VF={tab:'spiele',t:'',r:''};
+const VF={tab:embed?'lernen':'spiele',t:'',r:''};
 const vInhalt=()=>{
   if(VF.tab=='tore'){const l=PLAYERS.filter(p=>TORE[p.id]&&(!VF.t||p.t.c==VF.t)).sort((a,b)=>b.tore-a.tore||a.name.localeCompare(b.name));
     return l.length?`<div class="karten">${l.map(p=>`<div class="torkarte" style="--a:${p.t.kit[0]=='#ffffff'?p.t.kit[1]:p.t.kit[0]}"><button data-karte="${p.id}" aria-label="Karte von ${esc(p.name)}">${portrait(p)}</button><b>${esc(p.name)}</b><small>${esc(p.t.n)}, ${p.tore==1?'1 Tor':p.tore+' Tore'}</small>${torFilme(p)}</div>`).join('')}</div>`:'<p class="leer">Dieses Team hat keine Tor-Videos.</p>'}
   if(VF.tab=='lernen')return`<div class="videos">${VIDEOS.map((v,i)=>film(v[0],v[1],`<span class="bild v${i%4}">${BILD[v[3]]}<span class="play">${ic('video')}</span></span><b>${esc(v[1])}</b><small>${esc(v[2])}</small>`,'',v[2])).join('')}</div>`;
   const l=MATCHES.filter(m=>(!VF.t||m[0]==VF.t||m[1]==VF.t)&&(VF.r===''||m[4]==VF.r)).reverse();
   return l.length?`<div class="partien">${l.map(m=>{const[x,y]=[by[m[0]],by[m[1]]];return film(HIGHLIGHTS[m[0]+m[1]],`${x.n} gegen ${y.n}`,`<small>${RN[m[4]]}${m[4]?'':' '+x.g}</small><span>${flag(x)}<b>${esc(x.n)}</b></span><strong>${m[2]}:${m[3]}</strong><span>${flag(y)}<b>${esc(y.n)}</b></span><em>${ic('video')} Highlights</em>`)}).join('')}</div>`:'<p class="leer">Hier gibt es kein Spiel.</p>'};
-S.videos=()=>kopf('Videos','start')+`<p class="hinweis">${embed?'Schau am besten zusammen mit einem Erwachsenen.':'Die Videos öffnen sich auf YouTube. Frag vorher einen Erwachsenen!'}</p>
-  <div class="filter"><div class="um" role="group" aria-label="Welche Videos">${[['spiele','Spiele'],['tore','Tore'],['lernen','Lernen']].map(t=>`<button data-vtab="${t[0]}" aria-pressed="${VF.tab==t[0]}">${t[1]}</button>`).join('')}</div>
+const vHinweis=()=>embed&&VF.tab=='lernen'?'Diese Videos laufen direkt hier in der App.':'Diese Videos laufen nur auf YouTube. Frag vorher einen Erwachsenen!';
+S.videos=()=>kopf('Videos','start')+`<p class="hinweis" id="vhinweis">${vHinweis()}</p>
+  <div class="filter"><div class="um" role="group" aria-label="Welche Videos">${(embed?[['lernen','Lernen'],['spiele','Spiele'],['tore','Tore']]:[['spiele','Spiele'],['tore','Tore'],['lernen','Lernen']]).map(t=>`<button data-vtab="${t[0]}" aria-pressed="${VF.tab==t[0]}">${t[1]}</button>`).join('')}</div>
   <label class="vf"><span>Team</span><select id="vteam"><option value="">Alle Teams</option>${TEAMS.map(t=>`<option value="${t.c}" ${VF.t==t.c?'selected':''}>${esc(t.n)}</option>`).join('')}</select></label>
   <label class="vr"><span>Runde</span><select id="vrunde"><option value="">Alle Runden</option>${[5,6,4,3,2,1,0].map(i=>`<option value="${i}" ${VF.r===String(i)?'selected':''}>${i?RN[i]:'Gruppenphase'}</option>`).join('')}</select></label></div>
   <div id="vliste" data-tab="${VF.tab}">${vInhalt()}</div>`;
-const vNeu=()=>{const e=$('#vliste');e.dataset.tab=VF.tab;e.innerHTML=vInhalt()};
+const vNeu=()=>{const e=$('#vliste');e.dataset.tab=VF.tab;e.innerHTML=vInhalt();$('#vhinweis').textContent=vHinweis()};
 
 function einst(){const row=(k,t,on)=>`<button class="schalter" data-set="${k}" role="switch" aria-checked="${on}"><span>${t}</span><i></i></button>`;
   modal(`<h2>Einstellungen</h2>${row('auto','Fragen automatisch vorlesen',store.auto)}${row('slow','Langsam vorlesen',store.slow)}${row('mute','Geräusche',!store.mute)}
-  <h3>Für Eltern</h3><p>Der Spielstand bleibt nur auf diesem Gerät. Die App hat keine Werbung und keine Käufe. ${embed?'Beim Antippen eines Videos wird es von YouTube geladen.':'Videos öffnen sich auf YouTube.'}</p><p>Kader und Ergebnisse stammen von openfootball. Flaggen: flag-icons. Spielerfotos: Wikimedia Commons, der Fotograf steht auf jeder Karte. Vereine und Alter gelten für den Beginn der WM im Juni 2026. Dies ist ein Fan-Projekt und kein Angebot der FIFA.</p>
+  <h3>Für Eltern</h3><p>Der Spielstand bleibt nur auf diesem Gerät. Die App hat keine Werbung und keine Käufe. ${embed?'Lernvideos laufen in der App und werden beim Antippen von YouTube geladen. Spiel- und Torvideos der FIFA öffnen sich auf YouTube.':'Videos öffnen sich auf YouTube.'}</p><p>Kader und Ergebnisse stammen von openfootball. Flaggen: flag-icons. Spielerfotos: Wikimedia Commons, der Fotograf steht auf jeder Karte. Vereine und Alter gelten für den Beginn der WM im Juni 2026. Dies ist ein Fan-Projekt und kein Angebot der FIFA.</p>
   <claude-share></claude-share><button class="hell" data-reset>Spielstand von ${esc(prName(ich()))} löschen</button>`,'Einstellungen')}
 
 /* ---------- Ablauf ---------- */
@@ -246,6 +249,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-z
   if('m'in d){KF.m=d.m;KF.n=60;document.querySelectorAll('[data-m]').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#kinhalt').innerHTML=kInhalt();return heftZeigen()}
   if('mehr'in d){KF.n+=60;return $('#gitter').innerHTML=kGitter()}
   if('vtab'in d){VF.tab=d.vtab;Ton.play('tip');document.querySelectorAll('[data-vtab]').forEach(x=>x.setAttribute('aria-pressed',x==b));return vNeu()}
+  if('raus'in d)return void setTimeout(zu,300);if('yt'in d){Ton.stop();return zuYoutube(d)}
   if('film'in d){Ton.stop();return modal(`<h2>${esc(d.titel)}</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${d.film}?autoplay=1&rel=0&playsinline=1&hl=de" title="${esc(d.titel)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p>Von ${esc(d.von)}. <a href="https://www.youtube.com/watch?v=${d.film}" target="_blank" rel="noopener">Läuft nicht? Auf YouTube öffnen</a></p>`,d.titel)}
   if('einst'in d)return einst();
   if('set'in d){store[d.set]=!store[d.set];save();const on=d.set=='mute'?!store.mute:store[d.set];b.setAttribute('aria-checked',on);if(d.set=='slow')speak('So klinge ich jetzt.');else if(on)Ton.play('tip');return}

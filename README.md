@@ -3,7 +3,8 @@
 Quiz-App für Kinder von 7 bis 9 Jahren, für Tablet und Smartphone.
 
 ## Starten
-Die App braucht eine Webadresse, damit YouTube-Videos direkt in der App laufen.
+Auf einer eigenen Webadresse laufen die Lernvideos direkt in der App. Spiel- und Torvideos der FIFA sind auf fremden Seiten gesperrt und öffnen sich immer auf YouTube.
+- Mit GitHub: im Repository unter Settings > Pages bei "Branch" `main` und `/ (root)` wählen und speichern.
 - Online: den ganzen Ordner auf einen Webspace laden (z. B. per Drag-and-drop bei Netlify). Danach im Browser "Zum Home-Bildschirm" wählen.
 - Zum Ausprobieren am Computer: in diesem Ordner `python3 -m http.server 8000` starten und http://localhost:8000 öffnen.
 
@@ -11,7 +12,7 @@ Ein Doppelklick auf `index.html` geht auch, dann öffnen sich Videos auf YouTube
 
 ## Ändern
 - `fragen.js`: eigene Fragen, eine pro Zeile
-- `videos.js`: Videos austauschen
+- `videos.js`: Videos austauschen. Steht als Kanal `FIFA`, öffnet sich das Video auf YouTube.
 - `data.js`: Teams, Spieler, Spiele
 
 ## Quellen
