@@ -1,7 +1,7 @@
 'use strict';
-const KEY='wmquiz26',$=s=>document.querySelector(s),app=$('#app'),by={};
-const store=Object.assign({have:{},fav:'',lvl:1,runden:0,tore:0,slow:false,auto:true,mute:false,offen:[],rech:{},neu:[]},(()=>{try{return JSON.parse(localStorage[KEY])}catch{return{}}})());
-const save=()=>{try{localStorage[KEY]=JSON.stringify(store)}catch{}};
+const $=s=>document.querySelector(s),app=$('#app'),by={};
+const store=Object.assign(NEU(),laden(PR.akt));
+const save=()=>{try{localStorage[prKey(PR.akt)]=JSON.stringify(store)}catch{}};
 TEAMS.forEach(t=>by[t.c]=t);
 const POS=['Torwart','Abwehr','Mittelfeld','Sturm'],POSINFO=['Er beschützt das Tor und darf den Ball mit den Händen fangen.','Er stoppt die Gegner vor dem eigenen Tor.','Er verbindet Abwehr und Sturm und verteilt die Bälle.','Er spielt ganz vorne und will Tore schießen.'];
 const PLAYERS=TEAMS.flatMap(t=>t.p.map(p=>({id:t.c+p[0],t,nr:p[0],name:p[1],pos:p[2],alter:p[3],verein:p[4],tore:p[5],wert:WERT[t.c+p[0]]}))),pid=Object.fromEntries(PLAYERS.map(p=>[p.id,p]));
@@ -79,7 +79,7 @@ let R=null;
 function rechnung(l){const klein=Math.random()<[,.6,.5,.25][l],plus=rnd(2)==1;for(;;){let a=10+rnd(90),b=klein?1+rnd(9):10+rnd(90);const e=plus?a+b:a-b,ueber=plus?a%10+b%10>9:a%10<b%10;
   if(e<1||e>100||(l==1?ueber:!ueber))continue;if(plus&&klein&&rnd(3)==0)[a,b]=[b,a];return{a,b,plus,e}}}
 const zeichen=r=>`${r.a} ${r.plus?'+':'−'} ${r.b}`;
-let RE=null;const pk=()=>route=='elfer'?E:R; // Karten aus dem Quiz oder vom Elfmeterschießen
+let RE=null;const pk=()=>route=='elfer'?E:route=='pokale'?B:R; // Karten aus dem Quiz oder vom Elfmeterschießen
 
 function zeigRechnung(i){const r=pk().re[i];RE={i,ein:''};reden.re=[`Wie viel ist ${r.a} ${r.plus?'plus':'minus'} ${r.b}?`];
   modal(`<div class="rechnen"><h2>Rechne und öffne die Karte!</h2><div class="aufgabe"><span>${zeichen(r)} =</span><output id="ein" tabindex="-1" aria-live="polite">?</output>${sayBtn('re','','klein')}</div><p id="rtipp" role="status">Du hast einen Versuch. Rechne genau!</p>
@@ -102,7 +102,7 @@ const erledigt=id=>{store.offen=store.offen.filter(x=>x!=id);delete store.rech[i
 // Falsch gerechnet: Karte zählt nicht. Der Spieler kann in einer späteren Runde neu gewonnen werden.
 function verliere(i){pk().aus.push(i);erledigt(pk().neu[i]);const b=document.querySelector(`[data-auf="${i}"]`);if(b)b.outerHTML=rueck(i);const f=$('#packfuss');if(f)f.innerHTML=packFuss()}
 const rueck=i=>{const r=pk().re[i],aus=pk().aus.includes(i);return`<button class="rueck ${aus?'aus':r?'':'frei'}" data-auf="${i}" aria-label="Karte ${i+1}: ${aus?'verloren':r?`Rechnung ${zeichen(r)} lösen`:'aufdecken'}" ${aus?'disabled':''} >${aus?ic('x'):`<svg viewBox="-55 -55 110 110">${ball(0,0,42)}</svg>`}<b>${aus?'Verloren':r?zeichen(r):'Tipp mich!'}</b></button>`};
-function oeffne(i){if(pk().auf.includes(i)||pk().aus.includes(i))return;const p=pid[pk().neu[i]];zu();pk().auf.push(i);store.have[p.id]=1;if(!store.neu.includes(p.id))store.neu.push(p.id);erledigt(p.id);umdrehen(i)}
+function oeffne(i){if(pk().auf.includes(i)||pk().aus.includes(i))return;const p=pid[pk().neu[i]];zu();pk().auf.push(i);store.have[p.id]=1;if(!store.neu.includes(p.id))store.neu.push(p.id);erledigt(p.id);pruefe(pk());umdrehen(i)}
 
 /* ---------- Karten ---------- */
 const TOP=84,istTop=p=>p.wert>=TOP,topZahl=PLAYERS.filter(istTop).length;
@@ -132,10 +132,10 @@ const S={};
 S.start=()=>{const w=['ESP','ARG','ENG'].map(c=>by[c]),f=by[store.fav];
   reden.zahlen=['Bei der WM 2026 spielten 48 Mannschaften.','Es gab 104 Spiele in 16 Stadien.','Dabei fielen 308 Tore!','Gastgeber waren die USA, Kanada und Mexiko.'];
   reden.podium=['Spanien wurde Weltmeister.','Argentinien wurde Zweiter.','England wurde Dritter.','Das Finale gewann Spanien mit 1 zu 0. Ferran Torres schoss das Tor.'];
-  return`<section class="held">${stadion()}<button class="rund einst" data-einst aria-label="Einstellungen">${ic('gear')}</button>
-  <h1>WM-Quiz 2026</h1><div class="buehne"><button class="flitz" data-flitz aria-label="Flitz etwas fragen">${fuchs}</button><button class="kick" data-kick aria-label="Ball kicken"><svg viewBox="-55 -55 110 110">${ball(0,0,50)}</svg></button><p class="blase" id="blase">Hallo, ich bin Flitz! Tipp mich an.</p></div>
+  return`<section class="held">${stadion()}${werChip()}<button class="rund einst" data-einst aria-label="Einstellungen">${ic('gear')}</button>
+  <h1>WM-Quiz 2026</h1><div class="buehne"><button class="flitz" data-flitz aria-label="Flitz etwas fragen">${fuchs}</button><button class="kick" data-kick aria-label="Ball kicken"><svg viewBox="-55 -55 110 110">${ball(0,0,50)}</svg></button><p class="blase" id="blase">Hallo${ich().name?' '+esc(ich().name):''}, ich bin Flitz! Tipp mich an.</p></div>
   <a class="gross-knopf" href="#quiz">${ic('quiz')} ${R&&!R.fertig?'Weiterspielen':'Quiz spielen'}</a></section>
-  <section class="kacheln"><a href="#elfer" class="k5"><span>${torbild}</span><b>Elfmeterschießen</b><small>Schieß Tore und halte den Ball!</small></a><a href="#teams" class="k1"><span class="fl">${['BRA','GER','JPN'].map(c=>flag(by[c])).join('')}</span><b>Teams</b><small>48 Länder entdecken</small></a>
+  <section class="kacheln"><a href="#elfer" class="k5"><span>${torbild}</span><b>Elfmeterschießen</b><small>Schieß Tore und halte den Ball!</small></a><a href="#pokale" class="k6"><span>${pokal}</span><b>Pokale</b><small>${store.extra&&frei().length?extraText()+(store.extra==1?' wartet!':' warten!'):`${Object.keys(store.pokale).length} gewonnen`}</small></a><a href="#teams" class="k1"><span class="fl">${['BRA','GER','JPN'].map(c=>flag(by[c])).join('')}</span><b>Teams</b><small>48 Länder entdecken</small></a>
   <a href="#karten" class="k2"><span class="kt">${trikot(by.ARG,10)}${trikot(by.FRA,10)}</span><b>Mein Album</b><small>${count()} von ${PLAYERS.length} gesammelt</small></a>
   <a href="#videos" class="k3"><span>${ic('video')}</span><b>Videos</b><small>Schauen und staunen</small></a>
   <a href="#${f?'team-'+f.c.toLowerCase():'teams'}" class="k4"><span>${f?flag(f):ic('heart')}</span><b>${f?esc(f.n):'Mein Team'}</b><small>${f?'Dein Lieblingsteam':'Such dir eins aus'}</small></a></section>
@@ -143,6 +143,7 @@ S.start=()=>{const w=['ESP','ARG','ENG'].map(c=>by[c]),f=by[store.fav];
   <section class="band zahlen"><div class="titel"><h2>Die WM in Zahlen</h2>${sayBtn('zahlen','','klein')}</div><ul>${[[48,'Teams'],[16,'Stadien'],[104,'Spiele'],[308,'Tore']].map(z=>`<li><b>${z[0]}</b>${z[1]}</li>`).join('')}</ul><div class="hosts">${['USA','CAN','MEX'].map(c=>`<a href="#team-${c.toLowerCase()}">${flag(by[c])}${by[c].n}</a>`).join('')}</div><p>Diese drei Länder waren zusammen Gastgeber.</p></section>
   <footer><button data-einst>Für Eltern</button></footer>`};
 
+S.pokale=()=>pokalSeite();
 S.elfer=()=>elferMenue();
 S.quiz=()=>R?R.fertig?ergebnis():frage():kopf('Quiz','start')+`<section class="wahl"><h2 id="wl">Wie schwer soll es sein?</h2><div class="stufe" role="group" aria-labelledby="wl">${[1,2,3].map(i=>`<button data-lvl="${i}" aria-pressed="${store.lvl==i}"><span>${ic('star').repeat(i)}</span>${STUFEN[i].n}<small>${STUFEN[i].d}</small></button>`).join('')}</div>
   <h2>Such dir ein Thema aus!</h2><div class="themen">${THEMEN.map((t,i)=>`<button data-thema="${t[0]}" class="t${i}">${ic(t[2])}<b>${t[1]}</b></button>`).join('')}</div></section>`;
@@ -168,15 +169,17 @@ function antwort(i){const f=R.qs[R.i];if(R.erg[R.i]!=null||R.weg.includes(i))ret
 function fertigFrage(f,gut){document.querySelectorAll('[data-antw]').forEach(b=>b.disabled=true);$('.punkte').outerHTML=punkte();const w=$('#warum');w.innerHTML=warum(f);const at=R.i;
   setTimeout(()=>{const k=w.querySelector('.weiter');k?.focus({preventScroll:true});k?.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})},350);
   if(store.auto)setTimeout(()=>R&&!R.fertig&&R.i==at&&route=='quiz'&&speak([gut?'Richtig!':`Richtig ist: ${f.a[f.ok].t}.`,f.why]),1300)}
-function weiter(){Ton.stop();if(R.i<R.qs.length-1){R.i++;R.weg=[];zeig('quiz')}else{const s=R.pts>=R.qs.length*1.6?3:R.pts>=R.qs.length?2:1;R.fertig=true;R.sterne=s;store.runden++;
+function weiter(){Ton.stop();if(R.i<R.qs.length-1){R.i++;R.weg=[];zeig('quiz')}else{const s=R.pts>=R.qs.length*1.6?3:R.pts>=R.qs.length?2:1;R.fertig=true;R.sterne=s;store.runden++;if(s==3){store.drei++;if(R.l==3)store.meister++}pruefe(R);
     const neu=[],alt=store.offen.filter(i=>pid[i]&&!store.have[i]),offen=mix(PLAYERS.filter(p=>!store.have[p.id]&&!alt.includes(p.id))),fav=offen.filter(p=>p.t.c==store.fav),stars=offen.filter(p=>STARS.some(x=>x[0]==p.name));
-    if(fav[0])neu.push(fav[0]);if(stars[0]&&!neu.includes(stars[0]))neu.push(stars[0]);for(const p of offen){if(neu.length>=s+R.l)break;if(!neu.includes(p))neu.push(p)}
-    R.neu=[...alt,...mix(neu.slice(0,s+R.l)).map(p=>p.id)].slice(0,12);R.auf=[];R.aus=[];R.riss=false;R.k=0;
+    const top=s==3?offen.find(istTop):null;if(top)neu.push(top); // drei Sterne: ein Topspieler sicher
+    fav.filter(p=>p!=top).slice(0,s+R.l>3?2:1).forEach(p=>neu.push(p));if(!top&&stars[0]&&!neu.includes(stars[0]))neu.push(stars[0]);for(const p of offen){if(neu.length>=s+R.l)break;if(!neu.includes(p))neu.push(p)}
+    const frisch=mix(neu.slice(0,s+R.l)),ti=frisch.indexOf(top);if(ti%2==1)[frisch[ti],frisch[ti-1]]=[frisch[ti-1],frisch[ti]]; // Topspieler ohne Rechnung
+    const alleK=[...alt,...frisch.map(p=>p.id)],rest=alleK.slice(12),altR=store.rech;R.neu=alleK.slice(0,12);R.auf=[];R.aus=[];R.riss=false;R.k=0;
     let k=0;R.re=R.neu.map(id=>alt.includes(id)?store.rech[id]||null:k++%2?rechnung(R.l):null); // jede zweite neue Karte mit Rechnung
-    store.offen=[...R.neu];store.rech=Object.fromEntries(R.neu.map((id,i)=>[id,R.re[i]]).filter(x=>x[1]));save();zeig('quiz');setTimeout(()=>{konfetti(200);Ton.play('tor')},300);
+    store.offen=alleK;store.rech=Object.fromEntries([...R.neu.map((id,i)=>[id,R.re[i]]),...rest.map(id=>[id,altR[id]])].filter(x=>x[1]));save();if(!R.neu.length)pokFeier(R);zeig('quiz');setTimeout(()=>{konfetti(200);Ton.play('tor')},300);
     if(store.auto)setTimeout(()=>route=='quiz'&&R?.fertig&&speak(`Super gespielt! Du hast ${R.erg.filter(Boolean).length} Tore geschossen. Reiß deine Packung auf!`),900)}}
 const ergebnis=()=>`<section class="ergebnis ${R.riss?'offenes':''} ${!R.neu.length||R.k>=R.neu.length?'fertig':''}"><div class="e-kopf"><div class="flitz">${fuchs}</div><div><h1>${['','Gut gekämpft!','Stark gespielt!','Weltklasse!'][R.sterne]}</h1><div class="sterne" role="img" aria-label="${R.sterne} von 3 Sternen">${[1,2,3].map(i=>`<span class="${i<=R.sterne?'an':''}" style="--d:${i*.25}s">${ic('star')}</span>`).join('')}</div><p>${R.erg.filter(Boolean).length} Tore aus ${R.qs.length} Schüssen, Stufe ${STUFEN[R.l].n}</p></div></div>
-  ${R.neu.length?packHtml():'<h2>Du hast schon alle Karten!</h2>'}
+  ${R.neu.length?packHtml():'<h2>Du hast schon alle Karten!</h2>'+pokBlock(R)}
   <div class="reihe-b"><button class="weiter" data-nochmal>${ic('quiz')} Noch einmal</button><button class="hell" data-anderes>Anderes Thema</button></div></section>`;
 
 S.teams=()=>kopf('Alle 48 Teams','start')+`<div class="filter"><label class="such"><span>Land suchen</span><input id="tsuche" type="search" autocomplete="off" placeholder="Zum Beispiel Japan"></label></div><div class="gruppen">${'ABCDEFGHIJKL'.split('').map(g=>`<section><h2>Gruppe ${g}</h2><div>${TEAMS.filter(t=>t.g==g).map(t=>`<a href="#team-${t.c.toLowerCase()}" data-n="${esc(norm(t.n))}">${flag(t)}<b>${esc(t.n)}</b>${store.fav==t.c?ic('heart'):''}</a>`).join('')}</div></section>`).join('')}</div><p class="leer" hidden>Kein Land gefunden.</p>`;
@@ -216,14 +219,14 @@ const vNeu=()=>{const e=$('#vliste');e.dataset.tab=VF.tab;e.innerHTML=vInhalt()}
 function einst(){const row=(k,t,on)=>`<button class="schalter" data-set="${k}" role="switch" aria-checked="${on}"><span>${t}</span><i></i></button>`;
   modal(`<h2>Einstellungen</h2>${row('auto','Fragen automatisch vorlesen',store.auto)}${row('slow','Langsam vorlesen',store.slow)}${row('mute','Geräusche',!store.mute)}
   <h3>Für Eltern</h3><p>Der Spielstand bleibt nur auf diesem Gerät. Die App hat keine Werbung und keine Käufe. ${embed?'Beim Antippen eines Videos wird es von YouTube geladen.':'Videos öffnen sich auf YouTube.'}</p><p>Kader und Ergebnisse stammen von openfootball. Flaggen: flag-icons. Spielerfotos: Wikimedia Commons, der Fotograf steht auf jeder Karte. Vereine und Alter gelten für den Beginn der WM im Juni 2026. Dies ist ein Fan-Projekt und kein Angebot der FIFA.</p>
-  <claude-share></claude-share><button class="hell" data-reset>Spielstand löschen</button>`,'Einstellungen')}
+  <claude-share></claude-share><button class="hell" data-reset>Spielstand von ${esc(prName(ich()))} löschen</button>`,'Einstellungen')}
 
 /* ---------- Ablauf ---------- */
 let route='';const NAV=[['start','Start','home'],['quiz','Quiz','quiz'],['teams','Teams','team'],['karten','Album','card'],['videos','Videos','video']];
-function zeig(r,c){const neu=route!=r||c;route=r;E=null;Ton.stop();zu();document.body.dataset.r=r=='quiz'&&R&&!R.fertig?'spiel':r;app.innerHTML=S[r](c);if(r=='karten')heftZeigen();
+function zeig(r,c){const neu=route!=r||c;route=r;E=B=null;Ton.stop();zu();document.body.dataset.r=r=='quiz'&&R&&!R.fertig?'spiel':r;app.innerHTML=S[r](c);if(r=='karten')heftZeigen();
   $('#nav').innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${n[0]==(r=='team'?'teams':r)?'aria-current="page"':''}>${ic(n[2])}<span>${n[1]}</span></a>`).join('');
   if(neu||r=='quiz')scrollTo(0,0);if(r=='quiz'&&R&&!R.fertig){reden.frage=1;if(store.auto&&R.erg[R.i]==null)setTimeout(()=>route=='quiz'&&R&&!R.fertig&&R.erg[R.i]==null&&Ton.any()&&liesFrage(),450)}}
-function gehe(){const h=location.hash.slice(1)||'start',m=/^team-([a-z]{3})$/.exec(h);m?zeig('team',m[1].toUpperCase()):zeig(['start','quiz','teams','karten','videos','elfer'].includes(h)?h:'start')}
+function gehe(){const h=location.hash.slice(1)||'start',m=/^team-([a-z]{3})$/.exec(h);m?zeig('team',m[1].toUpperCase()):zeig(['start','quiz','teams','karten','videos','elfer','pokale'].includes(h)?h:'start')}
 const SPRUCH=()=>{const t=pick(TEAMS);return pick([`Wusstest du das? ${pick(t.f)}`,'Lust auf ein Quiz? Ich halte dir die Daumen!',`„${t.hi}“ sagt man in ${t.n}.`.replace(/in (USA|Schweiz|Türkei|Elfenbeinküste|DR Kongo)/,'in der $1').replace('in der USA','in den USA').replace('in Niederlande','in den Niederlanden').replace(/in (Iran|Irak)/,'im $1').replace('in Senegal','im Senegal')])};
 
 document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-zu]');if(e.target.id=='modal')return zu();if(!b)return;const d=b.dataset;
@@ -236,6 +239,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-z
   if('thema'in d)return neueRunde(d.thema);if('antw'in d)return antwort(+d.antw);if('weiter'in d)return weiter();
   if('ende'in d)return modal(`<h2>Willst du aufhören?</h2><div class="reihe-b"><button class="weiter" data-zu>Weiterspielen</button><button class="hell" data-anderes>Aufhören</button></div>`,'Quiz beenden');
   if('nochmal'in d)return neueRunde(R.th);if('anderes'in d){R=null;return zeig('quiz')}
+  if('prof'in d)return profTu(d.prof,b);if('pok'in d)return pokTu(d.pok);if('teamseite'in d)return zurTeamseite(d.teamseite);
   if('riss'in d)return reiss();if('naechste'in d)return naechste();if('kleben'in d)return einkleben();if('neuseite'in d)return neueSeite();if('blatt'in d)return blattTu(d.blatt);
   if('auf'in d){const i=+d.auf;return pk().re[i]?zeigRechnung(i):oeffne(i)};if('taste'in d)return taste(d.taste);
   if('fav'in d){store.fav=store.fav==d.fav?'':d.fav;save();const on=!!store.fav;b.classList.toggle('an',on);b.setAttribute('aria-pressed',on);toast(on?`${by[d.fav].n} ist jetzt dein Lieblingsteam!`:'Lieblingsteam entfernt');if(on){Ton.play('karte');konfetti(50,b)}return}
@@ -245,7 +249,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-z
   if('film'in d){Ton.stop();return modal(`<h2>${esc(d.titel)}</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${d.film}?autoplay=1&rel=0&playsinline=1&hl=de" title="${esc(d.titel)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p>Von ${esc(d.von)}. <a href="https://www.youtube.com/watch?v=${d.film}" target="_blank" rel="noopener">Läuft nicht? Auf YouTube öffnen</a></p>`,d.titel)}
   if('einst'in d)return einst();
   if('set'in d){store[d.set]=!store[d.set];save();const on=d.set=='mute'?!store.mute:store[d.set];b.setAttribute('aria-checked',on);if(d.set=='slow')speak('So klinge ich jetzt.');else if(on)Ton.play('tip');return}
-  if('reset'in d){if(b.dataset.reset!='ja'){b.dataset.reset='ja';b.textContent='Wirklich alles löschen? Noch einmal tippen.';return}store.have={};store.offen=[];store.rech={};store.neu=[];HB.i=0;store.fav='';store.runden=store.tore=store.elf=0;R=null;save();gehe();return toast('Spielstand gelöscht')}
+  if('reset'in d){if(b.dataset.reset!='ja'){b.dataset.reset='ja';b.textContent='Wirklich alles löschen? Noch einmal tippen.';return}const{auto,slow,mute}=store;Object.assign(store,NEU(),{auto,slow,mute});HB.i=0;R=null;save();gehe();return toast('Spielstand gelöscht')}
   if(b.matches('a[href^="#"]')){Ton.play('tip');if(b.hash==location.hash){e.preventDefault();gehe()}}});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id=='tsuche'){const q=norm(t.value.trim());let n=0;document.querySelectorAll('.gruppen section').forEach(s=>{let k=0;s.querySelectorAll('a').forEach(a=>{const ok=a.dataset.n.includes(q);a.hidden=!ok;k+=ok});s.hidden=!k;n+=k});$('.leer').hidden=n>0;return}
@@ -262,5 +266,5 @@ let teile=[],lauf=0;function konfetti(n,el){if(calm.matches)return;const c=$('#k
   if(!lauf)lauf=requestAnimationFrame(function f(){const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);teile=teile.filter(p=>p.y<c.height+20);for(const p of teile){p.vy+=.28;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.a+=p.d;g.save();g.translate(p.x,p.y);g.rotate(p.a);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}lauf=teile.length?requestAnimationFrame(f):0})}
 
 addEventListener('hashchange',gehe);addEventListener('pagehide',()=>Ton.stop());
-{const los=d=>{if(d?.R?.qs&&!(d.R.fertig&&!d.R.aus))R=d.R;gehe()},hot=window.claude?.hot;hot?.snapshot?.(()=>({R}));hot?.ready?hot.ready(los):los(hot?.data)}
+{const alt=pruefe({}).length,los=d=>{if(d?.R?.qs&&!(d.R.fertig&&!d.R.aus))R=d.R;gehe();if(route=='start'&&PR.liste.length>1)prListe();else if(alt)toast(alt==1?'Ein neuer Pokal wartet auf dich!':'Neue Pokale warten auf dich!')},hot=window.claude?.hot;hot?.snapshot?.(()=>({R}));hot?.ready?hot.ready(los):los(hot?.data)}
 if(embed){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);navigator.serviceWorker?.register('sw.js').catch(()=>{})}

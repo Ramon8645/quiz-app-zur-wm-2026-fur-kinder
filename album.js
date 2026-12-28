@@ -5,7 +5,7 @@ const packHtml=()=>`<div id="pack" class="packung">${packInnen()}</div>`;
 const fertigK=(P,i)=>P.auf.includes(i)||P.aus.includes(i);
 function packInnen(){const P=pk(),n=P.neu.length;P.k??=0;
   if(!P.riss)return`<h2>${n==1?'Du bekommst eine Karte!':`Du bekommst ${n} Karten!`}</h2><button class="tuete" data-riss aria-label="Packung aufreißen"><span class="zacken"></span><span class="lasche"></span><span class="hoch"><svg viewBox="-55 -55 110 110">${ball(0,0,48)}</svg><b>WM 2026</b><small>${n} ${n==1?'Karte':'Karten'}</small></span></button><p class="regel">Tipp auf die Packung oder wisch darüber!</p>`;
-  if(P.k>=n){const weg=P.aus.length;return`<h2>${P.auf.length?'Deine neuen Karten':'Diesmal hat es nicht geklappt.'}</h2>${weg?`<p class="regel">${weg==1?'Eine Karte ging':weg+' Karten gingen'} verloren.</p>`:''}<div class="pack">${P.auf.map(i=>`<div class="dreh">${karte(pid[P.neu[i]])}</div>`).join('')}</div>${P.auf.length?`<button class="weiter" data-kleben>${ic('card')} Ins Album kleben</button>`:''}`}
+  if(P.k>=n){const weg=P.aus.length;return`<h2>${P.auf.length?'Deine neuen Karten':'Diesmal hat es nicht geklappt.'}</h2>${weg?`<p class="regel">${weg==1?'Eine Karte ging':weg+' Karten gingen'} verloren.</p>`:''}<div class="pack">${P.auf.map(i=>`<div class="dreh">${karte(pid[P.neu[i]])}</div>`).join('')}</div>${P.auf.length?`<button class="weiter" data-kleben>${ic('card')} Ins Album kleben</button>`:''}${pokBlock(P)}`}
   const k=P.k,id=P.neu[k],auf=P.auf.includes(k);
   return`<p class="zaehler">Karte ${k+1} von ${n}</p><div class="stapel" style="--rest:${Math.min(3,n-k-1)}">${Array.from({length:Math.min(3,n-k-1)},(_,i)=>`<i style="--i:${i+1}"></i>`).join('')}<div class="wende ${auf?'um':''}"><div class="hinten">${rueck(k)}</div><div class="vorne">${auf?karte(pid[id]):''}</div></div></div><div id="packfuss">${packFuss()}</div>`}
 function packFuss(){const P=pk(),k=P.k;if(!fertigK(P,k))return`<p class="regel">${P.re[k]?'Löse die Rechnung und dreh die Karte um. Du hast einen Versuch!':'Tipp auf die Karte und dreh sie um!'}</p>`;
@@ -17,7 +17,7 @@ function umdrehen(i){const P=pk(),w=$('.wende');if(!w||P.k!=i)return;const p=pid
   setTimeout(()=>{if(pk()!==P||P.k!=i||!$('#packfuss'))return;konfetti(top?160:40,w);if(top)Ton.play('tor');$('#packfuss').innerHTML=packFuss();$('[data-naechste]').focus({preventScroll:true})},calm.matches?0:top?1100:650);
   speak(top?['Wow, ein Topspieler!',p.name+'!',p.t.n,`Wert ${p.wert}`]:[p.name+'!',p.t.n,`Wert ${p.wert}`])}
 function naechste(){const P=pk(),s=$('.wende');if(!s||P.wechsel||!fertigK(P,P.k))return;P.wechsel=true;Ton.stop();Ton.play('tip');s.classList.add('weg');
-  setTimeout(()=>{P.wechsel=false;P.k++;if(pk()!==P||!$('#pack'))return;packNeu();$('.stapel .rueck,[data-kleben],[data-nochmal],[data-elf]')?.focus({preventScroll:true});if(P.k>=P.neu.length)scrollTo(0,0)},calm.matches?0:320)}
+  setTimeout(()=>{P.wechsel=false;P.k++;if(pk()!==P||!$('#pack'))return;packNeu();$('.stapel .rueck,[data-kleben],[data-nochmal],[data-elf]')?.focus({preventScroll:true});if(P.k>=P.neu.length){scrollTo(0,0);pokFeier(P)}},calm.matches?0:320)}
 
 /* ---------- Album ---------- */
 const HEFT=[...TEAMS].sort((a,b)=>a.g.localeCompare(b.g)||a.n.localeCompare(b.n,'de')),SEITEN=HEFT.length*2; // Seite 0 = Umschlag, dann zwei Seiten pro Team
@@ -27,7 +27,7 @@ const kader=t=>PLAYERS.filter(p=>p.t==t).sort((a,b)=>a.nr-b.nr);
 const farbe=t=>t.kit[0]=='#ffffff'?t.kit[1]:t.kit[0];
 const sticker=(p,neu)=>`<button class="sticker ${istTop(p)?'top':''} ${neu?'frisch':''}" data-karte="${p.id}" style="--a:${farbe(p.t)}" aria-label="${esc(p.name)}, Nummer ${p.nr}${istTop(p)?', Topspieler':''}"><span class="bf">${portrait(p)}${istTop(p)?glanz:''}</span><b class="${/\S{11}/.test(p.name)?'lang':''}">${esc(p.name)}</b></button>`;
 const platz=p=>`<span class="platz" role="img" aria-label="${esc(p.name)}, Nummer ${p.nr}, fehlt noch"><i>${p.nr}</i><b class="${/\S{11}/.test(p.name)?'lang':''}">${esc(p.name)}</b></span>`;
-function umschlag(){const n=store.neu.length;return`<div class="blatt umschlag"><div class="u-top"><small>Mein Sammelalbum</small><h2>WM 2026</h2></div><div class="u-bild">${pokal}${fuchs}</div>
+function umschlag(){const n=store.neu.length;return`<div class="blatt umschlag"><div class="u-top"><small>${ich().name?'Album von '+esc(ich().name):'Mein Sammelalbum'}</small><h2>WM 2026</h2></div><div class="u-bild">${pokal}${fuchs}</div>
   <p><b>${count()}</b> von ${PLAYERS.length} Karten</p><p class="schatz"><span>Albumwert <strong>${PLAYERS.reduce((s,p)=>s+(store.have[p.id]?p.wert:0),0).toLocaleString('de-DE')}</strong></span><span>Topspieler <strong>${PLAYERS.filter(p=>istTop(p)&&store.have[p.id]).length} von ${topZahl}</strong></span></p>
   ${n?`<button class="weiter" data-neuseite>${n==1?'1 neue Karte':n+' neue Karten'} einkleben</button>`:`<button class="weiter" data-blatt="1">Album öffnen</button>`}${count()?'':'<p class="u-tipp">Gewinne Karten im Quiz und beim Elfmeterschießen!</p>'}</div>`}
 function seite(n,frisch){if(!n)return umschlag();const t=HEFT[(n-1)>>1],b=n%2==0,l=kader(t).slice(b?13:0,b?26:13),c=teamCount(t);

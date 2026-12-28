@@ -24,3 +24,5 @@ Kartenwert (`werte.js`): eigener Spielwert bis 99, kein offizielles Rating und k
 Elfmeterschießen: `elfer.js`. Tempo, Größe des grünen Felds und Stärke des Torwarts stehen pro Stufe in `ELF` ganz oben.
 
 Kartenpackung und Sammelalbum: `album.js`.
+
+Profile und Pokale: `extras.js`. Die Ziele für Pokale stehen in `ZIELE`.
