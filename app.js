@@ -222,14 +222,14 @@ const vNeu=()=>{const e=$('#vliste');e.dataset.tab=VF.tab;e.innerHTML=vInhalt();
 function einst(){const row=(k,t,on)=>`<button class="schalter" data-set="${k}" role="switch" aria-checked="${on}"><span>${t}</span><i></i></button>`;
   modal(`<h2>Einstellungen</h2>${row('auto','Fragen automatisch vorlesen',store.auto)}${row('slow','Langsam vorlesen',store.slow)}${row('mute','Geräusche',!store.mute)}
   <h3>Für Eltern</h3><p>Der Spielstand bleibt nur auf diesem Gerät. Die App hat keine Werbung und keine Käufe. ${embed?'Lernvideos laufen in der App und werden beim Antippen von YouTube geladen. Spiel- und Torvideos der FIFA öffnen sich auf YouTube.':'Videos öffnen sich auf YouTube.'}</p><p>Kader und Ergebnisse stammen von openfootball. Flaggen: flag-icons. Spielerfotos: Wikimedia Commons, der Fotograf steht auf jeder Karte. Vereine und Alter gelten für den Beginn der WM im Juni 2026. Dies ist ein Fan-Projekt und kein Angebot der FIFA.</p>
-  <claude-share></claude-share><button class="hell" data-reset>Spielstand von ${esc(prName(ich()))} löschen</button>`,'Einstellungen')}
+  <claude-share></claude-share><button class="hell" data-code="menue">Album übertragen</button> <button class="hell" data-reset>Spielstand von ${esc(prName(ich()))} löschen</button>`,'Einstellungen')}
 
 /* ---------- Ablauf ---------- */
 let route='';const NAV=[['start','Start','home'],['quiz','Quiz','quiz'],['teams','Teams','team'],['karten','Album','card'],['videos','Videos','video']];
 function zeig(r,c){const neu=route!=r||c;route=r;E=B=null;klebStop();Ton.stop();zu();document.body.dataset.r=r=='quiz'&&R&&!R.fertig?'spiel':r;app.innerHTML=S[r](c);if(r=='karten')heftZeigen();
   $('#nav').innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${n[0]==(r=='team'?'teams':r)?'aria-current="page"':''}>${ic(n[2])}<span>${n[1]}</span></a>`).join('');
   if(neu||r=='quiz')scrollTo(0,0);if(r=='quiz'&&R&&!R.fertig){reden.frage=1;if(store.auto&&R.erg[R.i]==null)setTimeout(()=>route=='quiz'&&R&&!R.fertig&&R.erg[R.i]==null&&Ton.any()&&liesFrage(),450)}}
-function gehe(){const h=location.hash.slice(1)||'start',m=/^team-([a-z]{3})$/.exec(h);m?zeig('team',m[1].toUpperCase()):zeig(['start','quiz','teams','karten','videos','elfer','pokale'].includes(h)?h:'start')}
+function gehe(){const code=codeAusLink(),h=location.hash.slice(1)||'start',m=/^team-([a-z]{3})$/.exec(h);m?zeig('team',m[1].toUpperCase()):zeig(['start','quiz','teams','karten','videos','elfer','pokale'].includes(h)?h:'start');if(code)codeVorschau(code)}
 const SPRUCH=()=>{const t=pick(TEAMS);return pick([`Wusstest du das? ${pick(t.f)}`,'Lust auf ein Quiz? Ich halte dir die Daumen!',`„${t.hi}“ sagt man in ${t.n}.`.replace(/in (USA|Schweiz|Türkei|Elfenbeinküste|DR Kongo)/,'in der $1').replace('in der USA','in den USA').replace('in Niederlande','in den Niederlanden').replace(/in (Iran|Irak)/,'im $1').replace('in Senegal','im Senegal')])};
 
 document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-zu]');if(e.target.id=='modal')return zu();if(!b)return;const d=b.dataset;
@@ -242,7 +242,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-z
   if('thema'in d)return neueRunde(d.thema);if('antw'in d)return antwort(+d.antw);if('weiter'in d)return weiter();
   if('ende'in d)return modal(`<h2>Willst du aufhören?</h2><div class="reihe-b"><button class="weiter" data-zu>Weiterspielen</button><button class="hell" data-anderes>Aufhören</button></div>`,'Quiz beenden');
   if('nochmal'in d)return neueRunde(R.th);if('anderes'in d){R=null;return zeig('quiz')}
-  if('prof'in d)return profTu(d.prof,b);if('pok'in d)return pokTu(d.pok);if('teamseite'in d)return zurTeamseite(d.teamseite);
+  if('code'in d)return codeTu(d.code,b);if('prof'in d)return profTu(d.prof,b);if('pok'in d)return pokTu(d.pok);if('teamseite'in d)return zurTeamseite(d.teamseite);
   if('riss'in d)return reiss();if('naechste'in d)return naechste();if('kleben'in d)return einkleben();if('neuseite'in d)return klebStart();if('klebe'in d)return klebTu(d.klebe);if('kleballe'in d)return klebAlle();if('klebzu'in d){klebStop();Ton.stop();return heftZeigen()}if('blatt'in d)return blattTu(d.blatt);
   if('auf'in d){const i=+d.auf;return pk().re[i]?zeigRechnung(i):oeffne(i)};if('taste'in d)return taste(d.taste);
   if('fav'in d){store.fav=store.fav==d.fav?'':d.fav;save();const on=!!store.fav;b.classList.toggle('an',on);b.setAttribute('aria-pressed',on);toast(on?`${by[d.fav].n} ist jetzt dein Lieblingsteam!`:'Lieblingsteam entfernt');if(on){Ton.play('karte');konfetti(50,b)}return}
@@ -270,5 +270,5 @@ let teile=[],lauf=0;function konfetti(n,el){if(calm.matches)return;const c=$('#k
   if(!lauf)lauf=requestAnimationFrame(function f(){const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);teile=teile.filter(p=>p.y<c.height+20);for(const p of teile){p.vy+=.28;p.vx*=.985;p.x+=p.vx;p.y+=p.vy;p.a+=p.d;g.save();g.translate(p.x,p.y);g.rotate(p.a);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()}lauf=teile.length?requestAnimationFrame(f):0})}
 
 addEventListener('hashchange',gehe);addEventListener('pagehide',()=>Ton.stop());
-{const alt=pruefe({}).length,los=d=>{if(d?.R?.qs&&!(d.R.fertig&&!d.R.aus))R=d.R;gehe();if(route=='start'&&PR.liste.length>1)prListe();else if(alt)toast(alt==1?'Ein neuer Pokal wartet auf dich!':'Neue Pokale warten auf dich!')},hot=window.claude?.hot;hot?.snapshot?.(()=>({R}));hot?.ready?hot.ready(los):los(hot?.data)}
+{const alt=pruefe({}).length,los=d=>{if(d?.R?.qs&&!(d.R.fertig&&!d.R.aus))R=d.R;gehe();if(!$('#modal').hidden)return;if(route=='start'&&PR.liste.length>1)prListe();else if(alt)toast(alt==1?'Ein neuer Pokal wartet auf dich!':'Neue Pokale warten auf dich!')},hot=window.claude?.hot;hot?.snapshot?.(()=>({R}));hot?.ready?hot.ready(los):los(hot?.data)}
 if(embed){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.append(l);navigator.serviceWorker?.register('sw.js').catch(()=>{})}

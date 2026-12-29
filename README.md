@@ -27,3 +27,5 @@ Elfmeterschießen: `elfer.js`. Tempo, Größe des grünen Felds und Stärke des 
 Kartenpackung und Sammelalbum: `album.js`.
 
 Profile und Pokale: `extras.js`. Die Ziele für Pokale stehen in `ZIELE`.
+
+Übertragungscode: `code.js`. Der Code gilt nur, solange die Kartenliste in `data.js` gleich bleibt. QR-Code: `qr.js`, qrcode-generator 2.0.4 von Kazuhiko Arase (MIT).
