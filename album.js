@@ -62,8 +62,11 @@ const blattTu=d=>!G&&blaettern(d=='+'?sicht(HB.i).at(-1)+1:d=='-'?sicht(HB.i)[0]
 let G=null;const warte=ms=>new Promise(r=>setTimeout(r,ms)),ruhe=ms=>calm.matches?0:ms;
 const offeneNeue=()=>store.neu.filter(i=>pid[i]&&store.have[i]).sort((a,b)=>seiteVon(a)-seiteVon(b)||pid[a].nr-pid[b].nr);
 function klebStop(){if(!G)return;G=null;$('#klebe')?.remove();document.querySelectorAll('.flieg').forEach(x=>x.remove());document.body.classList.remove('klebt')}
-function einkleben(){KF.m='0';HB.i=0;location.hash='karten';let n=0;(function los(){if(route=='karten'&&$('#heft'))setTimeout(()=>route=='karten'&&klebStart(),ruhe(450));else if(n++<20)setTimeout(los,50)})()}
-function klebStart(id){if(G||HB.lock||!$('#heft'))return;const l=offeneNeue();store.neu=l;if(!l.length)return;if(id)l.unshift(...l.splice(l.indexOf(id),1));
+// Ohne Animation (Einstellungen): alle neuen Karten sofort einkleben. Liefert die Anzahl.
+function klebSofort(){const l=offeneNeue();store.neu=[];save();if(l.length)Ton.play('karte');return l.length}
+function einkleben(){if(store.klebfilm===false){const n=klebSofort(),t=n==1?'Deine Karte ist eingeklebt!':`Alle ${n} Karten sind eingeklebt!`;location.hash='start';if(n)setTimeout(()=>{const b=$('#blase');if(route!='start'||!b)return;b.textContent=t;b.setAttribute('role','status');konfetti(90);if(store.auto)speak(t)},250);return}
+  KF.m='0';HB.i=0;location.hash='karten';let n=0;(function los(){if(route=='karten'&&$('#heft'))setTimeout(()=>route=='karten'&&klebStart(),ruhe(450));else if(n++<20)setTimeout(los,50)})()}
+function klebStart(id){if(G||HB.lock||!$('#heft'))return;if(store.klebfilm===false){if(klebSofort()){const y=scrollY;zeig('karten');scrollTo(0,y);konfetti(60)}return}const l=offeneNeue();store.neu=l;if(!l.length)return;if(id)l.unshift(...l.splice(l.indexOf(id),1));
   G={liste:l.slice(),n:l.length,da:new Set,id:null,frei:false};document.body.classList.add('klebt');const e=document.createElement('section');e.id='klebe';e.setAttribute('aria-label','Karten einkleben');document.body.append(e);klebWeiter()}
 async function klebWeiter(){const g=G,id=g.liste[0],e=$('#klebe');if(!id)return klebFertig();const p=pid[id];g.id=null;e.className='weg';
   if(!sicht(HB.i).includes(seiteVon(id))){await blaettern(seiteVon(id));if(G!==g)return}
