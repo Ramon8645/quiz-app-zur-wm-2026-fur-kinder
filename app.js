@@ -147,20 +147,23 @@ S.start=()=>{const w=['ESP','ARG','ENG'].map(c=>by[c]),f=by[store.fav];
 
 S.pokale=()=>pokalSeite();
 S.elfer=()=>elferMenue();
-S.quiz=()=>R?R.fertig?ergebnis():frage():kopf('Quiz','start')+`<section class="wahl"><h2 id="wl">Wie schwer soll es sein?</h2><div class="stufe" role="group" aria-labelledby="wl">${[1,2,3].map(i=>`<button data-lvl="${i}" aria-pressed="${store.lvl==i}"><span>${ic('star').repeat(i)}</span>${STUFEN[i].n}<small>${STUFEN[i].d}</small>${frei().length?`<em class="kmenge">${ic('card')} ${i+1} bis ${i+3} Karten</em>`:''}</button>`).join('')}</div>${frei().length?'<p class="kregel">Je mehr du triffst, desto mehr Karten bekommst du.</p>':''}
+S.quiz=()=>R?R.fertig?ergebnis():frage():kopf('Quiz','start')+`<section class="wahl"><h2 id="wl">Wie schwer soll es sein?</h2><div class="stufe" role="group" aria-labelledby="wl">${[1,2,3].map(i=>`<button data-lvl="${i}" aria-pressed="${store.lvl==i}"><span>${ic('star').repeat(i)}</span>${STUFEN[i].n}<small>${STUFEN[i].d}</small>${frei().length?`<em class="kmenge">${ic('card')} bis ${i+3} Karten</em>`:''}</button>`).join('')}</div>${frei().length?'<p class="kregel" id="kregel">'+kRegel(store.lvl)+'</p>':''}
   <h2>Such dir ein Thema aus!</h2><div class="themen">${THEMEN.map((t,i)=>`<button data-thema="${t[0]}" class="t${i}">${ic(t[2])}<b>${t[1]}</b></button>`).join('')}</div></section>`;
-// Karten der Runde: 1 + Stufe gibt es immer, je eine mehr beim zweiten und dritten Stern. Der Plan zeigt, bei welchen Fragen das frühestens so weit ist.
+// Sterne nach Punkten (erster Versuch 2, zweiter Versuch 1). Drei Sterne bringen immer mindestens eine Karte.
 const sterneFuer=(p,n)=>p>=n*1.6?3:p>=n?2:1;
-function kartenPlan(){const n=R.qs.length,K=R.qs.map(()=>0);let p=0,s=1;for(let i=0;i<n;i++){p+=R.erg[i]??(i==R.i&&R.weg.length?1:2);const x=sterneFuer(p,n);K[i]=x-s;s=x}return K}
-const kSicher=()=>Math.min(R.l+sterneFuer(R.pts,R.qs.length),frei().length),nKarten=n=>n==1?'1 Karte':n+' Karten';
-const kZahl=()=>{const n=kSicher();return n?`<p class="kzahl ${R.plus==R.i&&R.erg[R.i]!=null?'mehr':''}">${ic('card')} ${nKarten(n)}</p>`:'<p class="kzahl" hidden></p>'};
+// Karten nur für genügend Treffer: Es zählt der erste Versuch. Ab kAb Treffern gibt es die erste Karte, jeder weitere bringt eine mehr, höchstens 3 + Stufe.
+const kAb=l=>STUFEN[l].f-2-l,erstTor=()=>R.erg.filter(x=>x==2).length,kFuer=(l,t)=>Math.max(0,t-kAb(l)+1);
+const kRegel=l=>`Ab ${kAb(l)} richtigen Antworten bekommst du Karten. Jede weitere richtige bringt eine mehr!${STUFEN[l].v>1?' Es zählt nur der erste Versuch.':''}`;
+function kartenPlan(){let t=0;return R.qs.map((_,i)=>{const gut=R.erg[i]!=null?R.erg[i]==2:!(i==R.i&&R.weg.length);if(gut)t++;return gut&&t>=kAb(R.l)?1:0})}
+const kSicher=()=>Math.min(kFuer(R.l,erstTor()),frei().length),nKarten=n=>n==1?'1 Karte':n+' Karten';
+const kZahl=()=>{if(!frei().length)return'<p class="kzahl" hidden></p>';const n=kSicher(),fehlt=kAb(R.l)-erstTor();return`<p class="kzahl ${R.plus==R.i&&R.erg[R.i]!=null?'mehr':''}">${ic('card')} ${n?nKarten(n):kartenPlan().some(Boolean)?`Noch ${fehlt} richtige`:'0 Karten'}</p>`};
 const punkte=()=>{const K=frei().length?kartenPlan():[];return`<ol class="punkte" aria-label="Frage ${R.i+1} von ${R.qs.length}">${R.qs.map((_,i)=>`<li class="${R.erg[i]!=null?'e'+R.erg[i]:i==R.i?'jetzt':''}"><span>${R.erg[i]?ic('ok'):''}</span>${K[i]?`<i class="${R.erg[i]!=null?'da':''}" role="img" aria-label="${R.erg[i]!=null?'Hier gab es':'Hier gibt es vielleicht'} eine Karte mehr">+</i>`:''}</li>`).join('')}</ol>`};
 function frage(){const f=R.qs[R.i],done=R.erg[R.i]!=null;
   return`<section class="spiel"><div class="feld"><div class="tafel"><button class="rund" data-ende aria-label="Quiz beenden">${ic('x')}</button>${punkte()}</div>${kZahl()}${torszene}<p id="ruf" aria-live="polite"></p></div>
   <div class="karton"><div class="fr">${f.pic?flag(by[f.pic],'fpic'):f.sp?`<span class="fsp">${f.sf?portrait(pid[f.sp]).replace(/<i .*?<\/i>/,''):portrait(pid[f.sp])}</span>`:''}<h1>${esc(f.q)}</h1>${sayBtn('frage','','')}</div>
   <div class="antw ${f.a[0].f&&!f.a[0].k?'fahnen':''}">${f.a.map((a,i)=>`<button data-antw="${i}" class="${R.weg.includes(i)?'falsch':done&&i==f.ok?'richtig':''}" ${done||R.weg.includes(i)?'disabled':''} ${a.f&&!a.k?`aria-label="Flagge ${'ABCD'[i]}"`:''}><i>${'ABCD'[i]}</i>${a.f?flag(by[a.f]).replace(/alt="[^"]*"/,'alt=""'):''}${a.f&&!a.k?'':`<span>${esc(a.t)}</span>`}</button>`).join('')}</div>
   <div id="warum">${done?warum(f):''}</div></div></section>`}
-const warum=f=>`<p><b>${esc(f.a[f.ok].t)}</b> ist richtig. ${esc(f.why)}</p>${R.plus==R.i&&frei().length?`<p class="kplus">${ic('card')} Eine Karte mehr! Jetzt sind es ${nKarten(kSicher())}.</p>`:''}<button class="weiter" data-weiter>${R.i<R.qs.length-1?'Weiter':'Zum Ergebnis'} ${ic('next')}</button>`;
+const warum=f=>`<p><b>${esc(f.a[f.ok].t)}</b> ist richtig. ${esc(f.why)}</p>${R.plus==R.i&&frei().length?`<p class="kplus">${ic('card')} ${kSicher()==1?'Geschafft! Deine erste Karte!':`Eine Karte mehr! Jetzt sind es ${nKarten(kSicher())}.`}</p>`:''}<button class="weiter" data-weiter>${R.i<R.qs.length-1?'Weiter':'Zum Ergebnis'} ${ic('next')}</button>`;
 function liesFrage(){const f=R.qs[R.i],m=/^(.*)„(.+)“\?$/.exec(f.q);let P;
   if(m){const t=TEAMS.find(t=>t.hi==m[2]);P=[m[1],{t:m[2],l:t?.lang}]}else P=[f.q];const n=P.length;
   if(!(f.a[0].f&&!f.a[0].k))P.push(...f.a.map((a,i)=>'ABCD'[i]+': '+a.t));
@@ -171,7 +174,7 @@ function antwort(i){const f=R.qs[R.i];if(KI||R.erg[R.i]!=null||R.weg.includes(i)
 // Löst die Antwort auf. film: Der Torschuss-Film ist schon gelaufen, sonst kommt die kurze Szene oben im Bild.
 function auswerten(i,film){const f=R.qs[R.i],b=document.querySelector(`[data-antw="${i}"]`),tor=$('#tor'),ruf=$('#ruf'),szene=(k,ton)=>{if(!film){tor.setAttribute('class',k);Ton.play(ton)}};b.classList.remove('gewaehlt');
   if(!film){tor.setAttribute('class','');void tor.getBoundingClientRect();Ton.play('kick')}
-  if(i==f.ok){R.erg[R.i]=R.weg.length?1:2;const vor=sterneFuer(R.pts,R.qs.length);R.pts+=R.erg[R.i];if(sterneFuer(R.pts,R.qs.length)>vor)R.plus=R.i;store.tore++;save();b.classList.add('richtig');szene('tor'+(1+rnd(3)),'tor');ruf.textContent=R.weg.length?'Nachschuss-Tor!':pick(['Tooor!','Super Tor!','Volltreffer!','Klasse!']);fertigFrage(f,true,film);if(!film)setTimeout(()=>konfetti(90),500)}
+  if(i==f.ok){R.erg[R.i]=R.weg.length?1:2;R.pts+=R.erg[R.i];if(R.erg[R.i]==2&&kFuer(R.l,erstTor()))R.plus=R.i;store.tore++;save();b.classList.add('richtig');szene('tor'+(1+rnd(3)),'tor');ruf.textContent=R.weg.length?'Nachschuss-Tor!':pick(['Tooor!','Super Tor!','Volltreffer!','Klasse!']);fertigFrage(f,true,film);if(!film)setTimeout(()=>konfetti(90),500)}
   else{R.weg.push(i);b.classList.add('falsch');b.disabled=true;szene('halt','halt');
     if(R.weg.length>=STUFEN[R.l].v){R.erg[R.i]=0;document.querySelector(`[data-antw="${f.ok}"]`).classList.add('richtig');ruf.textContent='Nicht schlimm!';fertigFrage(f,false,film)}
     else{ruf.textContent='Gehalten!';$('#warum').innerHTML='<p><b>Fast! Versuch es noch einmal.</b></p>';if(store.auto)setTimeout(()=>R&&!R.fertig&&R.erg[R.i]==null&&!KI&&speak(film?'Fast! Versuch es noch einmal.':'Gehalten! Versuch es noch einmal.'),film?150:700)}}
@@ -179,17 +182,19 @@ function auswerten(i,film){const f=R.qs[R.i],b=document.querySelector(`[data-ant
 function fertigFrage(f,gut,film){document.querySelectorAll('[data-antw]').forEach(b=>b.disabled=true);$('.punkte').outerHTML=punkte();$('.kzahl').outerHTML=kZahl();const w=$('#warum');w.innerHTML=warum(f);const at=R.i;
   setTimeout(()=>{const k=w.querySelector('.weiter');k?.focus({preventScroll:true});k?.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})},350);
   if(store.auto)setTimeout(()=>R&&!R.fertig&&R.i==at&&route=='quiz'&&speak([gut?'Richtig!':`Richtig ist: ${f.a[f.ok].t}.`,f.why]),film?300:1300)}
-function weiter(){Ton.stop();if(R.i<R.qs.length-1){R.i++;R.weg=[];zeig('quiz')}else{const s=sterneFuer(R.pts,R.qs.length);R.fertig=true;R.sterne=s;store.runden++;if(s==3){store.drei++;if(R.l==3)store.meister++}pruefe(R);
+function weiter(){Ton.stop();if(R.i<R.qs.length-1){R.i++;R.weg=[];zeig('quiz')}else{const s=sterneFuer(R.pts,R.qs.length),N=kFuer(R.l,erstTor());R.fertig=true;R.sterne=s;if(N)store.runden++;if(s==3){store.drei++;if(R.l==3)store.meister++}pruefe(R);
     const neu=[],alt=store.offen.filter(i=>pid[i]&&!store.have[i]),offen=mix(PLAYERS.filter(p=>!store.have[p.id]&&!alt.includes(p.id))),fav=offen.filter(p=>p.t.c==store.fav),stars=offen.filter(p=>STARS.some(x=>x[0]==p.name));
-    const top=s==3?offen.find(istTop):null;if(top)neu.push(top); // drei Sterne: ein Topspieler sicher
-    fav.filter(p=>p!=top).slice(0,s+R.l>3?2:1).forEach(p=>neu.push(p));if(!top&&stars[0]&&!neu.includes(stars[0]))neu.push(stars[0]);for(const p of offen){if(neu.length>=s+R.l)break;if(!neu.includes(p))neu.push(p)}
-    const frisch=mix(neu.slice(0,s+R.l)),ti=frisch.indexOf(top);if(ti%2==1)[frisch[ti],frisch[ti-1]]=[frisch[ti-1],frisch[ti]]; // Topspieler ohne Rechnung
-    const alleK=[...alt,...frisch.map(p=>p.id)],rest=alleK.slice(12),altR=store.rech;R.neu=alleK.slice(0,12);R.auf=[];R.aus=[];R.riss=false;R.k=0;const ka=Math.min(alt.length,12),kf=R.neu.length-ka,kg=Math.min(1+R.l,kf);R.woher=[[kg,'fürs Mitspielen'],[kf-kg,'für deine Sterne'],[ka,'von letztes Mal']].filter(x=>x[0]);
+    const top=s==3&&N?offen.find(istTop):null;if(top)neu.push(top); // drei Sterne: ein Topspieler sicher
+    if(N>1||rnd(2))fav.filter(p=>p!=top).slice(0,N>3?2:1).forEach(p=>neu.push(p));if(!top&&N>2&&stars[0]&&!neu.includes(stars[0]))neu.push(stars[0]);for(const p of offen){if(neu.length>=N)break;if(!neu.includes(p))neu.push(p)}
+    const frisch=mix(neu.slice(0,N)),ti=frisch.indexOf(top);if(ti%2==1)[frisch[ti],frisch[ti-1]]=[frisch[ti-1],frisch[ti]]; // Topspieler ohne Rechnung
+    const alleK=[...alt,...frisch.map(p=>p.id)],rest=alleK.slice(12),altR=store.rech;R.neu=alleK.slice(0,12);R.auf=[];R.aus=[];R.riss=false;R.k=0;const ka=Math.min(alt.length,12),kf=R.neu.length-ka;R.woher=[[kf,`${kf==1?'Karte':'Karten'} für ${erstTor()} richtige Antworten${ersterV()}`],[ka,`${ka==1?'Karte':'Karten'} von letztes Mal`]].filter(x=>x[0]);
     let k=0;R.re=R.neu.map(id=>alt.includes(id)?store.rech[id]||null:k++%2?rechnung(R.l):null); // jede zweite neue Karte mit Rechnung
-    store.offen=alleK;store.rech=Object.fromEntries([...R.neu.map((id,i)=>[id,R.re[i]]),...rest.map(id=>[id,altR[id]])].filter(x=>x[1]));save();if(!R.neu.length)pokFeier(R);zeig('quiz');setTimeout(()=>{konfetti(200);Ton.play('tor')},300);
-    if(store.auto)setTimeout(()=>route=='quiz'&&R?.fertig&&speak(`Super gespielt! Du hast ${R.erg.filter(Boolean).length} Tore geschossen. ${R.neu.length?`Du bekommst ${nKarten(R.neu.length)}. Reiß deine Packung auf!`:''}`),900)}}
+    store.offen=alleK;store.rech=Object.fromEntries([...R.neu.map((id,i)=>[id,R.re[i]]),...rest.map(id=>[id,altR[id]])].filter(x=>x[1]));save();if(!R.neu.length)pokFeier(R);zeig('quiz');if(R.neu.length||s>1)setTimeout(()=>{konfetti(200);Ton.play('tor')},300);
+    if(store.auto)setTimeout(()=>route=='quiz'&&R?.fertig&&speak(`${s>1?'Super gespielt':'Gut gekämpft'}! Du hast ${R.erg.filter(Boolean).length} Tore geschossen. ${R.neu.length?`Du bekommst ${nKarten(R.neu.length)}. Reiß deine Packung auf!`:frei().length?keineKarten():''}`),900)}}
+const ersterV=()=>STUFEN[R.l].v>1?' beim ersten Versuch':'';
+const keineKarten=()=>erstTor()<kAb(R.l)?`Für eine Karte brauchst du ${kAb(R.l)} richtige Antworten${ersterV()}. Du hattest ${erstTor()}. Versuch es gleich noch einmal!`:'';
 const ergebnis=()=>`<section class="ergebnis ${R.riss?'offenes':''} ${!R.neu.length||R.k>=R.neu.length?'fertig':''}"><div class="e-kopf"><div class="flitz">${fuchs}</div><div><h1>${['','Gut gekämpft!','Stark gespielt!','Weltklasse!'][R.sterne]}</h1><div class="sterne" role="img" aria-label="${R.sterne} von 3 Sternen">${[1,2,3].map(i=>`<span class="${i<=R.sterne?'an':''}" style="--d:${i*.25}s">${ic('star')}</span>`).join('')}</div><p>${R.erg.filter(Boolean).length} Tore aus ${R.qs.length} Schüssen, Stufe ${STUFEN[R.l].n}</p></div></div>${R.neu.length&&R.woher?`<div class="kherkunft"><ul>${R.woher.map(x=>`<li><strong>${x[0]}</strong> ${x[1]}</li>`).join('')}</ul></div>`:''}
-  ${R.neu.length?packHtml():'<h2>Du hast schon alle Karten!</h2>'+pokBlock(R)}
+  ${R.neu.length?packHtml():(frei().length?`<p class="kherkunft">${keineKarten()}</p>`:'<h2>Du hast schon alle Karten!</h2>')+pokBlock(R)}
   <div class="reihe-b"><button class="weiter" data-nochmal>${ic('quiz')} Noch einmal</button><button class="hell" data-anderes>Anderes Thema</button></div></section>`;
 
 S.teams=()=>kopf('Alle 48 Teams','start')+`<div class="filter"><label class="such"><span>Land suchen</span><input id="tsuche" type="search" autocomplete="off" placeholder="Zum Beispiel Japan"></label></div><div class="gruppen">${'ABCDEFGHIJKL'.split('').map(g=>`<section><h2>Gruppe ${g}</h2><div>${TEAMS.filter(t=>t.g==g).map(t=>`<a href="#team-${t.c.toLowerCase()}" data-n="${esc(norm(t.n))}">${flag(t)}<b>${esc(t.n)}</b>${store.fav==t.c?ic('heart'):''}</a>`).join('')}</div></section>`).join('')}</div><p class="leer" hidden>Kein Land gefunden.</p>`;
@@ -248,7 +253,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-z
   if('flitz'in d){const s=SPRUCH(),el=$('#blase');el.textContent=s;hopp(b);Ton.play('tip');return speak(s)}
   if('kick'in d){b.classList.remove('los');void b.offsetWidth;b.classList.add('los');return Ton.play('kick')}
   if('ziel'in d)return elfZiel(+d.ziel);if('elf'in d)return elfTu(d.elf);
-  if('lvl'in d){store.lvl=+d.lvl;save();Ton.play('tip');document.querySelectorAll('[data-lvl]').forEach(x=>x.setAttribute('aria-pressed',x==b));return}
+  if('lvl'in d){store.lvl=+d.lvl;save();Ton.play('tip');document.querySelectorAll('[data-lvl]').forEach(x=>x.setAttribute('aria-pressed',x==b));if($('#kregel'))$('#kregel').textContent=kRegel(store.lvl);return}
   if('thema'in d)return neueRunde(d.thema);if('antw'in d)return antwort(+d.antw);if('weiter'in d)return weiter();
   if('ende'in d)return modal(`<h2>Willst du aufhören?</h2><div class="reihe-b"><button class="weiter" data-zu>Weiterspielen</button><button class="hell" data-anderes>Aufhören</button></div>`,'Quiz beenden');
   if('nochmal'in d)return neueRunde(R.th);if('anderes'in d){R=null;return zeig('quiz')}
