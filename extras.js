@@ -6,7 +6,7 @@ const TIERE=['fuchs','loewe','panda','frosch','hase','katze','baer','krake'],TIE
 const PMAX=6,PKEY='wmquiz26-profile';
 const PR=(()=>{const std={akt:'',liste:[{id:'',name:'',tier:'fuchs'}]};try{const p=JSON.parse(localStorage[PKEY]);if(!p.liste?.length)return std;if(!p.liste.some(x=>x.id==p.akt))p.akt=p.liste[0].id;return p}catch{return std}})();
 const prSave=()=>{try{localStorage[PKEY]=JSON.stringify(PR)}catch{}},prKey=id=>'wmquiz26'+(id&&'-'+id),ich=()=>PR.liste.find(x=>x.id==PR.akt),prName=p=>p.name||'Spieler '+(PR.liste.indexOf(p)+1);
-const NEU=()=>({have:{},fav:'',lvl:1,runden:0,tore:0,slow:false,auto:true,mute:false,offen:[],rech:{},neu:[],elf:0,drei:0,meister:0,pokale:{},extra:0});
+const NEU=()=>({have:{},fav:'',lvl:1,runden:0,tore:0,slow:false,auto:true,mute:false,kino:true,offen:[],rech:{},neu:[],elf:0,drei:0,meister:0,pokale:{},extra:0});
 const laden=id=>{try{return JSON.parse(localStorage[prKey(id)])||{}}catch{return{}}};
 function tierbild(t){if(t=='krake')return`<svg viewBox="-88 -84 176 176" aria-hidden="true">${krake}</svg>`;
   const[f,d,m]={fuchs:['#f0701a','#13204f','#fff'],loewe:['#ffc94d','#c8641b','#fff3d6'],panda:['#fff','#2b3350','#fff'],frosch:['#5ecb5a','#2f9440','#b9f0a6'],hase:['#d9d2c8','#ffb3c1','#fff'],katze:['#8f9bb8','#5d6a8c','#fff'],baer:['#a9713f','#7d4d24','#f0d3ae']}[t],K=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;

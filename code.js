@@ -32,8 +32,8 @@ function codeVorschau(t){const c=auspacken(t);if(c.fehler)return codeLesen(t,c.f
   ${PR.liste.filter(p=>p!=da&&!leer.includes(p)).map(p=>`<button class="cersetz" data-code="nimm" data-id="${esc(p.id)}" data-frag="1">Album von ${esc(prName(p))} ersetzen (${n(kz(p))})</button>`).join('')}
   <p>${da||neu?'„Album holen“ lässt alle anderen Alben auf diesem Gerät, wie sie sind.':'Es gibt schon 6 Kinder auf diesem Gerät. Du kannst ein Album ersetzen.'}</p>`,'Album holen')}
 function codeNimm(b){const c=CO,{id,frag}=b.dataset;if(!c)return;if(frag&&!b.dataset.ja){b.dataset.ja=1;b.textContent='Wirklich ersetzen? Das alte Album ist dann weg. Noch einmal tippen.';return}
-  CO=null;let z=id;const{auto,slow,mute}=store;if(id=='+'){z='p'+Date.now().toString(36);PR.liste.push({id:z,name:c.name,tier:c.tier})}else Object.assign(PR.liste.find(p=>p.id==id),{tier:c.tier},c.name?{name:c.name}:{});
-  wechsle(z);Object.assign(store,NEU(),{auto,slow,mute},c.s);pruefe({});store.extra=c.s.extra;save(); // Pokale ergeben sich aus dem Spielstand, Extra-Packungen kommen aus dem Code
+  CO=null;let z=id;const{auto,slow,mute,kino}=store;if(id=='+'){z='p'+Date.now().toString(36);PR.liste.push({id:z,name:c.name,tier:c.tier})}else Object.assign(PR.liste.find(p=>p.id==id),{tier:c.tier},c.name?{name:c.name}:{});
+  wechsle(z);Object.assign(store,NEU(),{auto,slow,mute,kino},c.s);pruefe({});store.extra=c.s.extra;save(); // Pokale ergeben sich aus dem Spielstand, Extra-Packungen kommen aus dem Code
   let ok=false;try{ok=JSON.parse(localStorage[prKey(z)]).runden==store.runden}catch{}
   zu();location.hash='start';zeig('start');konfetti(120);Ton.play('tor');toast(ok?`Das Album von ${prName(ich())} ist da!`:'Das Album ist da, aber dieser Browser speichert es nicht.')}
 async function codeTu(a,b){Ton.play('tip');if(a=='menue')return codeMenue();if(a=='zeig')return codeZeigen();if(a=='lies')return codeLesen();if(a=='pruef')return codeVorschau($('#codefeld').value);if(a=='nimm')return codeNimm(b);const f=$('#codefeld'),c=f.value;

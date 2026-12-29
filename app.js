@@ -149,29 +149,35 @@ S.pokale=()=>pokalSeite();
 S.elfer=()=>elferMenue();
 S.quiz=()=>R?R.fertig?ergebnis():frage():kopf('Quiz','start')+`<section class="wahl"><h2 id="wl">Wie schwer soll es sein?</h2><div class="stufe" role="group" aria-labelledby="wl">${[1,2,3].map(i=>`<button data-lvl="${i}" aria-pressed="${store.lvl==i}"><span>${ic('star').repeat(i)}</span>${STUFEN[i].n}<small>${STUFEN[i].d}</small></button>`).join('')}</div>
   <h2>Such dir ein Thema aus!</h2><div class="themen">${THEMEN.map((t,i)=>`<button data-thema="${t[0]}" class="t${i}">${ic(t[2])}<b>${t[1]}</b></button>`).join('')}</div></section>`;
-const punkte=()=>`<ol class="punkte" aria-label="Frage ${R.i+1} von ${R.qs.length}">${R.qs.map((_,i)=>`<li class="${R.erg[i]!=null?'e'+R.erg[i]:i==R.i?'jetzt':''}">${R.erg[i]?ic('ok'):''}</li>`).join('')}</ol>`;
+// Karten der Runde: 1 + Stufe gibt es am Ende immer, je eine mehr beim zweiten und dritten Stern. Der Plan zeigt, bei welcher Frage das frühestens so weit ist.
+const sterneFuer=(p,n)=>p>=n*1.6?3:p>=n?2:1;
+function kartenPlan(){const n=R.qs.length,K=R.qs.map(()=>0);let p=0,s=1;for(let i=0;i<n;i++){p+=R.erg[i]??(i==R.i&&R.weg.length?1:2);const x=sterneFuer(p,n);K[i]+=x-s;s=x}K[n-1]+=1+R.l;return K}
+const punkte=()=>{const K=frei().length?kartenPlan():[];return`<ol class="punkte" aria-label="Frage ${R.i+1} von ${R.qs.length}">${R.qs.map((_,i)=>`<li class="${R.erg[i]!=null?'e'+R.erg[i]:i==R.i?'jetzt':''}"><span>${R.erg[i]?ic('ok'):''}</span>${K[i]?`<i class="${R.erg[i]!=null?'da':''}" role="img" aria-label="${K[i]==1?'Hier gibt es eine Karte':`Hier gibt es ${K[i]} Karten`}">${K[i]>1?K[i]:''}</i>`:''}</li>`).join('')}</ol>`};
 function frage(){const f=R.qs[R.i],done=R.erg[R.i]!=null;
   return`<section class="spiel"><div class="feld"><div class="tafel"><button class="rund" data-ende aria-label="Quiz beenden">${ic('x')}</button>${punkte()}</div>${torszene}<p id="ruf" aria-live="polite"></p></div>
   <div class="karton"><div class="fr">${f.pic?flag(by[f.pic],'fpic'):f.sp?`<span class="fsp">${f.sf?portrait(pid[f.sp]).replace(/<i .*?<\/i>/,''):portrait(pid[f.sp])}</span>`:''}<h1>${esc(f.q)}</h1>${sayBtn('frage','','')}</div>
   <div class="antw ${f.a[0].f&&!f.a[0].k?'fahnen':''}">${f.a.map((a,i)=>`<button data-antw="${i}" class="${R.weg.includes(i)?'falsch':done&&i==f.ok?'richtig':''}" ${done||R.weg.includes(i)?'disabled':''} ${a.f&&!a.k?`aria-label="Flagge ${'ABCD'[i]}"`:''}><i>${'ABCD'[i]}</i>${a.f?flag(by[a.f]).replace(/alt="[^"]*"/,'alt=""'):''}${a.f&&!a.k?'':`<span>${esc(a.t)}</span>`}</button>`).join('')}</div>
   <div id="warum">${done?warum(f):''}</div></div></section>`}
-const warum=f=>`<p><b>${esc(f.a[f.ok].t)}</b> ist richtig. ${esc(f.why)}</p><button class="weiter" data-weiter>${R.i<R.qs.length-1?'Weiter':'Zum Ergebnis'} ${ic('next')}</button>`;
+const warum=f=>`<p><b>${esc(f.a[f.ok].t)}</b> ist richtig. ${esc(f.why)}</p>${R.plus==R.i&&frei().length?`<p class="kplus">${ic('card')} Du bekommst eine Karte mehr!</p>`:''}<button class="weiter" data-weiter>${R.i<R.qs.length-1?'Weiter':'Zum Ergebnis'} ${ic('next')}</button>`;
 function liesFrage(){const f=R.qs[R.i],m=/^(.*)„(.+)“\?$/.exec(f.q);let P;
   if(m){const t=TEAMS.find(t=>t.hi==m[2]);P=[m[1],{t:m[2],l:t?.lang}]}else P=[f.q];const n=P.length;
   if(!(f.a[0].f&&!f.a[0].k))P.push(...f.a.map((a,i)=>'ABCD'[i]+': '+a.t));
   speak(P,i=>document.querySelectorAll('[data-antw]').forEach((b,j)=>b.classList.toggle('dran',j==i-n)))}
-function antwort(i){const f=R.qs[R.i];if(R.erg[R.i]!=null||R.weg.includes(i))return;Ton.stop();
-  const b=document.querySelector(`[data-antw="${i}"]`),tor=$('#tor'),ruf=$('#ruf');tor.setAttribute('class','');void tor.getBoundingClientRect();Ton.play('kick');
-  document.querySelectorAll('[data-antw]').forEach(x=>x.classList.remove('dran'));
-  if(i==f.ok){R.erg[R.i]=R.weg.length?1:2;R.pts+=R.erg[R.i];store.tore++;save();b.classList.add('richtig');tor.setAttribute('class','tor'+(1+rnd(3)));Ton.play('tor');ruf.textContent=R.weg.length?'Nachschuss-Tor!':pick(['Tooor!','Super Tor!','Volltreffer!','Klasse!']);fertigFrage(f,true);setTimeout(()=>konfetti(90),500)}
-  else{R.weg.push(i);b.classList.add('falsch');b.disabled=true;tor.setAttribute('class','halt');Ton.play('halt');
-    if(R.weg.length>=STUFEN[R.l].v){R.erg[R.i]=0;document.querySelector(`[data-antw="${f.ok}"]`).classList.add('richtig');ruf.textContent='Nicht schlimm!';fertigFrage(f,false)}
-    else{ruf.textContent='Gehalten!';$('#warum').innerHTML='<p><b>Fast! Versuch es noch einmal.</b></p>';if(store.auto)setTimeout(()=>R&&!R.fertig&&R.erg[R.i]==null&&speak('Gehalten! Versuch es noch einmal.'),700)}}
-  ruf.className='';void ruf.offsetWidth;ruf.className='an'}
-function fertigFrage(f,gut){document.querySelectorAll('[data-antw]').forEach(b=>b.disabled=true);$('.punkte').outerHTML=punkte();const w=$('#warum');w.innerHTML=warum(f);const at=R.i;
+function antwort(i){const f=R.qs[R.i];if(KI||R.erg[R.i]!=null||R.weg.includes(i))return;Ton.stop();document.querySelectorAll('[data-antw]').forEach(x=>x.classList.remove('dran'));
+  if(!kinoAn())return auswerten(i,false);
+  const r=R,at=R.i,gut=i==f.ok;document.querySelector(`[data-antw="${i}"]`).classList.add('gewaehlt');kino(gut,gut&&R.weg.length?'Nachschuss-Tor!':'').then(ok=>{if(ok&&R===r&&R.i==at&&route=='quiz')auswerten(i,true)})}
+// Löst die Antwort auf. film: Der Torschuss-Film ist schon gelaufen, sonst kommt die kurze Szene oben im Bild.
+function auswerten(i,film){const f=R.qs[R.i],b=document.querySelector(`[data-antw="${i}"]`),tor=$('#tor'),ruf=$('#ruf'),szene=(k,ton)=>{if(!film){tor.setAttribute('class',k);Ton.play(ton)}};b.classList.remove('gewaehlt');
+  if(!film){tor.setAttribute('class','');void tor.getBoundingClientRect();Ton.play('kick')}
+  if(i==f.ok){R.erg[R.i]=R.weg.length?1:2;const vor=sterneFuer(R.pts,R.qs.length);R.pts+=R.erg[R.i];if(sterneFuer(R.pts,R.qs.length)>vor)R.plus=R.i;store.tore++;save();b.classList.add('richtig');szene('tor'+(1+rnd(3)),'tor');ruf.textContent=R.weg.length?'Nachschuss-Tor!':pick(['Tooor!','Super Tor!','Volltreffer!','Klasse!']);fertigFrage(f,true,film);if(!film)setTimeout(()=>konfetti(90),500)}
+  else{R.weg.push(i);b.classList.add('falsch');b.disabled=true;szene('halt','halt');
+    if(R.weg.length>=STUFEN[R.l].v){R.erg[R.i]=0;document.querySelector(`[data-antw="${f.ok}"]`).classList.add('richtig');ruf.textContent='Nicht schlimm!';fertigFrage(f,false,film)}
+    else{ruf.textContent='Gehalten!';$('#warum').innerHTML='<p><b>Fast! Versuch es noch einmal.</b></p>';if(store.auto)setTimeout(()=>R&&!R.fertig&&R.erg[R.i]==null&&!KI&&speak(film?'Fast! Versuch es noch einmal.':'Gehalten! Versuch es noch einmal.'),film?150:700)}}
+  if(!film){ruf.className='';void ruf.offsetWidth;ruf.className='an'}}
+function fertigFrage(f,gut,film){document.querySelectorAll('[data-antw]').forEach(b=>b.disabled=true);$('.punkte').outerHTML=punkte();const w=$('#warum');w.innerHTML=warum(f);const at=R.i;
   setTimeout(()=>{const k=w.querySelector('.weiter');k?.focus({preventScroll:true});k?.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})},350);
-  if(store.auto)setTimeout(()=>R&&!R.fertig&&R.i==at&&route=='quiz'&&speak([gut?'Richtig!':`Richtig ist: ${f.a[f.ok].t}.`,f.why]),1300)}
-function weiter(){Ton.stop();if(R.i<R.qs.length-1){R.i++;R.weg=[];zeig('quiz')}else{const s=R.pts>=R.qs.length*1.6?3:R.pts>=R.qs.length?2:1;R.fertig=true;R.sterne=s;store.runden++;if(s==3){store.drei++;if(R.l==3)store.meister++}pruefe(R);
+  if(store.auto)setTimeout(()=>R&&!R.fertig&&R.i==at&&route=='quiz'&&speak([gut?'Richtig!':`Richtig ist: ${f.a[f.ok].t}.`,f.why]),film?300:1300)}
+function weiter(){Ton.stop();if(R.i<R.qs.length-1){R.i++;R.weg=[];zeig('quiz')}else{const s=sterneFuer(R.pts,R.qs.length);R.fertig=true;R.sterne=s;store.runden++;if(s==3){store.drei++;if(R.l==3)store.meister++}pruefe(R);
     const neu=[],alt=store.offen.filter(i=>pid[i]&&!store.have[i]),offen=mix(PLAYERS.filter(p=>!store.have[p.id]&&!alt.includes(p.id))),fav=offen.filter(p=>p.t.c==store.fav),stars=offen.filter(p=>STARS.some(x=>x[0]==p.name));
     const top=s==3?offen.find(istTop):null;if(top)neu.push(top); // drei Sterne: ein Topspieler sicher
     fav.filter(p=>p!=top).slice(0,s+R.l>3?2:1).forEach(p=>neu.push(p));if(!top&&stars[0]&&!neu.includes(stars[0]))neu.push(stars[0]);for(const p of offen){if(neu.length>=s+R.l)break;if(!neu.includes(p))neu.push(p)}
@@ -220,13 +226,13 @@ S.videos=()=>kopf('Videos','start')+`<p class="hinweis" id="vhinweis">${vHinweis
 const vNeu=()=>{const e=$('#vliste');e.dataset.tab=VF.tab;e.innerHTML=vInhalt();$('#vhinweis').textContent=vHinweis()};
 
 function einst(){const row=(k,t,on)=>`<button class="schalter" data-set="${k}" role="switch" aria-checked="${on}"><span>${t}</span><i></i></button>`;
-  modal(`<h2>Einstellungen</h2>${row('auto','Fragen automatisch vorlesen',store.auto)}${row('slow','Langsam vorlesen',store.slow)}${row('mute','Geräusche',!store.mute)}
+  modal(`<h2>Einstellungen</h2>${row('auto','Fragen automatisch vorlesen',store.auto)}${row('slow','Langsam vorlesen',store.slow)}${row('mute','Geräusche',!store.mute)}${row('kino','Torschuss-Film nach jeder Antwort',store.kino)}${calm.matches?'<p>Dieses Gerät hat Bewegungen ausgeschaltet. Darum läuft der Torschuss-Film nicht.</p>':''}
   <h3>Für Eltern</h3><p>Der Spielstand bleibt nur auf diesem Gerät. Die App hat keine Werbung und keine Käufe. ${embed?'Lernvideos laufen in der App und werden beim Antippen von YouTube geladen. Spiel- und Torvideos der FIFA öffnen sich auf YouTube.':'Videos öffnen sich auf YouTube.'}</p><p>Kader und Ergebnisse stammen von openfootball. Flaggen: flag-icons. Spielerfotos: Wikimedia Commons, der Fotograf steht auf jeder Karte. Vereine und Alter gelten für den Beginn der WM im Juni 2026. Dies ist ein Fan-Projekt und kein Angebot der FIFA.</p>
   <claude-share></claude-share><button class="hell" data-code="menue">Album übertragen</button> <button class="hell" data-reset>Spielstand von ${esc(prName(ich()))} löschen</button>`,'Einstellungen')}
 
 /* ---------- Ablauf ---------- */
 let route='';const NAV=[['start','Start','home'],['quiz','Quiz','quiz'],['teams','Teams','team'],['karten','Album','card'],['videos','Videos','video']];
-function zeig(r,c){const neu=route!=r||c;route=r;E=B=null;klebStop();Ton.stop();zu();document.body.dataset.r=r=='quiz'&&R&&!R.fertig?'spiel':r;app.innerHTML=S[r](c);if(r=='karten')heftZeigen();
+function zeig(r,c){const neu=route!=r||c;route=r;E=B=null;klebStop();kinoStop();Ton.stop();zu();document.body.dataset.r=r=='quiz'&&R&&!R.fertig?'spiel':r;app.innerHTML=S[r](c);if(r=='karten')heftZeigen();
   $('#nav').innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${n[0]==(r=='team'?'teams':r)?'aria-current="page"':''}>${ic(n[2])}<span>${n[1]}</span></a>`).join('');
   if(neu||r=='quiz')scrollTo(0,0);if(r=='quiz'&&R&&!R.fertig){reden.frage=1;if(store.auto&&R.erg[R.i]==null)setTimeout(()=>route=='quiz'&&R&&!R.fertig&&R.erg[R.i]==null&&Ton.any()&&liesFrage(),450)}}
 function gehe(){const code=codeAusLink(),h=location.hash.slice(1)||'start',m=/^team-([a-z]{3})$/.exec(h);m?zeig('team',m[1].toUpperCase()):zeig(['start','quiz','teams','karten','videos','elfer','pokale'].includes(h)?h:'start');if(code)codeVorschau(code)}
@@ -253,7 +259,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-z
   if('film'in d){Ton.stop();return modal(`<h2>${esc(d.titel)}</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${d.film}?autoplay=1&rel=0&playsinline=1&hl=de" title="${esc(d.titel)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p>Von ${esc(d.von)}. <a href="https://www.youtube.com/watch?v=${d.film}" target="_blank" rel="noopener">Läuft nicht? Auf YouTube öffnen</a></p>`,d.titel)}
   if('einst'in d)return einst();
   if('set'in d){store[d.set]=!store[d.set];save();const on=d.set=='mute'?!store.mute:store[d.set];b.setAttribute('aria-checked',on);if(d.set=='slow')speak('So klinge ich jetzt.');else if(on)Ton.play('tip');return}
-  if('reset'in d){if(b.dataset.reset!='ja'){b.dataset.reset='ja';b.textContent='Wirklich alles löschen? Noch einmal tippen.';return}const{auto,slow,mute}=store;Object.assign(store,NEU(),{auto,slow,mute});HB.i=0;R=null;save();gehe();return toast('Spielstand gelöscht')}
+  if('reset'in d){if(b.dataset.reset!='ja'){b.dataset.reset='ja';b.textContent='Wirklich alles löschen? Noch einmal tippen.';return}const{auto,slow,mute,kino}=store;Object.assign(store,NEU(),{auto,slow,mute,kino});HB.i=0;R=null;save();gehe();return toast('Spielstand gelöscht')}
   if(b.matches('a[href^="#"]')){Ton.play('tip');if(b.hash==location.hash){e.preventDefault();gehe()}}});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id=='tsuche'){const q=norm(t.value.trim());let n=0;document.querySelectorAll('.gruppen section').forEach(s=>{let k=0;s.querySelectorAll('a').forEach(a=>{const ok=a.dataset.n.includes(q);a.hidden=!ok;k+=ok});s.hidden=!k;n+=k});$('.leer').hidden=n>0;return}
