@@ -107,7 +107,7 @@ const rueck=i=>{const r=pk().re[i],aus=pk().aus.includes(i);return`<button class
 function oeffne(i){if(pk().auf.includes(i)||pk().aus.includes(i))return;const p=pid[pk().neu[i]];zu();pk().auf.push(i);store.have[p.id]=1;if(!store.neu.includes(p.id))store.neu.push(p.id);erledigt(p.id);pruefe(pk());umdrehen(i)}
 
 /* ---------- Karten ---------- */
-const TOP=84,istTop=p=>p.wert>=TOP,topZahl=PLAYERS.filter(istTop).length;
+const TOP=86,istTop=p=>p.wert>=TOP,topZahl=PLAYERS.filter(istTop).length;
 const glanz='<span class="glanz" aria-hidden="true"></span>'+[1,2,3,4].map(i=>`<span class="funkel u${i}" aria-hidden="true">${ic('star')}</span>`).join('');
 const bildfeld=p=>`<span class="bf">${portrait(p)}<span class="wert"><small>Wert</small>${p.wert}</span>${istTop(p)?glanz:''}</span>`;
 const karte=(p,o={})=>`<button class="karte ${istTop(p)?'top':''} ${store.have[p.id]?'gold':''} ${o.cls||''}" data-karte="${p.id}" style="--a:${p.t.kit[0]=='#ffffff'?p.t.kit[1]:p.t.kit[0]}" aria-label="${esc(p.name)}, ${esc(p.t.n)}, Wert ${p.wert}${istTop(p)?', Topspieler':''}${store.have[p.id]?', gesammelt':''}">

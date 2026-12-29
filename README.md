@@ -20,7 +20,7 @@ Kader und Ergebnisse: openfootball/worldcup.json (CC0). Flaggen: flag-icons (MIT
 Spielerfotos: Wikimedia Commons, freie Lizenzen. Fotograf, Lizenz und Dateiname stehen für jedes Bild in `fotos.js` und auf der Karte. Die Bilder wurden zugeschnitten; bei CC BY-SA gilt dieselbe Lizenz auch für den Zuschnitt.
 Inoffizielles Fan-Projekt, keine Verbindung zur FIFA.
 
-Kartenwert (`werte.js`): eigener Spielwert bis 99, kein offizielles Rating und kein Marktwert. Berechnet mit `werkzeug/build_werte.py` aus Länderspielen, Toren, Teamerfolg, Bekanntheit und WM-Auszeichnungen. Ab 84 gilt eine Karte als Topspieler (`TOP` in `app.js`). Einzelne Werte lassen sich in `werte.js` ändern.
+Kartenwert (`werte.js`): eigener Spielwert bis 99, kein offizielles Rating und kein Marktwert. Grundlage ist die Spielstärke in der Saison 2025/26 (`werkzeug/werte_basis.txt`, eigene Einschätzung), dazu kommt ein kleiner Bonus für WM-Tore, Auszeichnungen und den Titel. Zum Ändern: Zahl in `werte_basis.txt` anpassen und `python3 werkzeug/build_werte.py` ausführen. Ab 86 gilt eine Karte als Topspieler (`TOP` in `app.js`).
 
 Elfmeterschießen: `elfer.js`, WM-Turnier in `turnier.js`, Schussarten und Torjubel in `elfshow.js` (Freischaltung in `JUBEL`). Kartengewinn steht in `elfPreis` und `PARADEN`. Tempo, Größe des grünen Felds und Stärke des Torwarts stehen pro Stufe in `ELF` ganz oben.
 
