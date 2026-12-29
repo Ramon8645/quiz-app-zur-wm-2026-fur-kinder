@@ -1,6 +1,6 @@
 // Speichert die App auf dem Gerät. Zuerst Netz, ohne Internet aus dem Speicher.
 importScripts('data.js');
-const C='wmquiz-25',DATEIEN=['./','index.html','style.css','data.js','fotos.js','werte.js','fragen.js','videos.js','bilder.js','ton.js','elfer.js','kino.js','album.js','extras.js','qr.js','code.js','app.js','icon.svg',
+const C='wmquiz-26',DATEIEN=['./','index.html','style.css','data.js','fotos.js','werte.js','fragen.js','videos.js','bilder.js','ton.js','elfer.js','kino.js','hilfe.js','album.js','extras.js','qr.js','code.js','app.js','icon.svg',
   ...TEAMS.map(t=>`flags/${t.iso}.webp`),...TEAMS.map(t=>`fotos/${t.c}.webp`),...['andika-latin-400','andika-latin-700','andika-latin-ext-400','andika-latin-ext-700','baloo-2-latin-800','baloo-2-latin-ext-800'].map(f=>`fonts/${f}-normal.woff2`)];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(DATEIEN)).then(()=>skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!=C).map(x=>caches.delete(x)))).then(()=>clients.claim())));

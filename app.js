@@ -84,7 +84,7 @@ const zeichen=r=>`${r.a} ${r.plus?'+':'−'} ${r.b}`;
 let RE=null;const pk=()=>route=='elfer'?E:route=='pokale'?B:R; // Karten aus dem Quiz oder vom Elfmeterschießen
 
 function zeigRechnung(i){const r=pk().re[i];RE={i,ein:''};reden.re=[`Wie viel ist ${r.a} ${r.plus?'plus':'minus'} ${r.b}?`];
-  modal(`<div class="rechnen"><h2>Rechne und öffne die Karte!</h2><div class="aufgabe"><span>${zeichen(r)} =</span><output id="ein" tabindex="-1" aria-live="polite">?</output>${sayBtn('re','','klein')}</div><p id="rtipp" role="status">Du hast einen Versuch. Rechne genau!</p>
+  modal(`<div class="rechnen"><h2>Rechne und öffne die Karte!</h2><div class="aufgabe"><span>${zeichen(r)} =</span><output id="ein" tabindex="-1" aria-live="polite">?</output>${sayBtn('re','','klein')}</div><p id="rtipp" role="status">Du hast einen Versuch. Rechne genau!</p>${rhHtml()}
   <div class="tasten" id="tasten">${[1,2,3,4,5,6,7,8,9,'weg',0,'ok'].map(t=>`<button data-taste="${t}" ${t=='weg'?'aria-label="Löschen"':t=='ok'?'aria-label="Fertig"':''}>${t=='weg'?ic('back'):t=='ok'?ic('ok'):t}</button>`).join('')}</div></div>`,'Rechenaufgabe');$('#ein').focus({preventScroll:true});if(store.auto)speak(reden.re)}
 function hilfe(r){let{a,b}=r,vor='';const v=r.plus?'+':'−';if(a<10){[a,b]=[b,a];vor=`Tausche: ${a} + ${b}. `}
   if(b<10){const bis=r.plus?10-a%10:a%10; // erst bis zum Zehner, dann den Rest
@@ -94,9 +94,9 @@ function hilfe(r){let{a,b}=r,vor='';const v=r.plus?'+':'−';if(a<10){[a,b]=[b,a
   const z=b-b%10,n=b%10,m=r.plus?a+z:a-z;return n?`Rechne zuerst ${a} ${v} ${z} = ${m}. Dann ${m} ${v} ${n}.`:'Rechne nur mit den Zehnern. Die Einer bleiben gleich.'}
 function taste(t){if(!RE||!$('#ein'))return;const r=pk().re[RE.i],o=$('#ein'),tip=$('#rtipp');
   if(t=='weg')RE.ein=RE.ein.slice(0,-1);else if(t!='ok'){if(RE.ein.length<3)RE.ein=RE.ein=='0'?t:RE.ein+t}
-  else{if(!RE.ein)return tip.textContent='Tipp zuerst deine Lösung ein.';
+  else{if(!RE.ein)return tip.textContent='Tipp zuerst deine Lösung ein.';if(RE.zw)return rhPruef();$('.rh-knopf')?.remove();
     if(+RE.ein==r.e){const i=RE.i;RE=null;o.className='gut';Ton.stop();Ton.play('tor');document.querySelectorAll('[data-taste]').forEach(b=>b.disabled=true);tip.textContent='Richtig!';const P=pk();return setTimeout(()=>{if(pk()===P&&P.fertig&&!P.auf.includes(i))oeffne(i)},650)}
-    const i=RE.i;RE=null;verliere(i);o.className='schlecht';Ton.stop();Ton.play('halt');
+    const i=RE.i;RE=null;$('#rhbild')?.remove();$('.rechnen').classList.remove('rh-offen');verliere(i);o.className='schlecht';Ton.stop();Ton.play('halt');
     tip.innerHTML=`<span>Leider falsch. Richtig ist <b>${zeichen(r)} = ${r.e}</b>.<br>Diese Karte ist weg.</span>`;$('#tasten').outerHTML=`<div class="loesung"><p>So geht es: ${hilfe(r)}</p><button class="weiter" data-zu>Weiter</button></div>`;$('.loesung .weiter').focus({preventScroll:true});
     if(store.auto)speak([`Leider falsch. Richtig ist ${r.e}.`,'Diese Karte ist weg.']);return}
   o.className='';o.textContent=RE.ein||'?';Ton.play('tip')}
@@ -239,7 +239,7 @@ S.videos=()=>kopf('Videos','start')+`<p class="hinweis" id="vhinweis">${vHinweis
 const vNeu=()=>{const e=$('#vliste');e.dataset.tab=VF.tab;e.innerHTML=vInhalt();$('#vhinweis').textContent=vHinweis()};
 
 function einst(){const row=(k,t,on)=>`<button class="schalter" data-set="${k}" role="switch" aria-checked="${on}"><span>${t}</span><i></i></button>`;
-  modal(`<h2>Einstellungen</h2>${row('auto','Fragen automatisch vorlesen',store.auto)}${row('slow','Langsam vorlesen',store.slow)}${row('mute','Geräusche',!store.mute)}${row('kino','Torschuss-Film nach jeder Antwort',store.kino)}${row('klebfilm','Animation beim Einkleben ins Album',store.klebfilm!==false)}${calm.matches?'<p>Dieses Gerät hat Bewegungen ausgeschaltet. Darum läuft der Torschuss-Film nicht.</p>':''}
+  modal(`<h2>Einstellungen</h2>${row('auto','Fragen automatisch vorlesen',store.auto)}${row('slow','Langsam vorlesen',store.slow)}${row('mute','Geräusche',!store.mute)}${row('kino','Torschuss-Film nach jeder Antwort',store.kino)}${row('klebfilm','Animation beim Einkleben ins Album',store.klebfilm!==false)}${row('rechenhilfe','Rechenhilfe anbieten',store.rechenhilfe!==false)}${calm.matches?'<p>Dieses Gerät hat Bewegungen ausgeschaltet. Darum läuft der Torschuss-Film nicht.</p>':''}
   <h3>Für Eltern</h3><p>Der Spielstand bleibt nur auf diesem Gerät. Die App hat keine Werbung und keine Käufe. ${embed?'Lernvideos laufen in der App und werden beim Antippen von YouTube geladen. Spiel- und Torvideos der FIFA öffnen sich auf YouTube.':'Videos öffnen sich auf YouTube.'}</p><p>Kader und Ergebnisse stammen von openfootball. Flaggen: flag-icons. Spielerfotos: Wikimedia Commons, der Fotograf steht auf jeder Karte. Vereine und Alter gelten für den Beginn der WM im Juni 2026. Dies ist ein Fan-Projekt und kein Angebot der FIFA.</p>
   <claude-share></claude-share><button class="hell" data-code="menue">Album übertragen</button> <button class="hell" data-reset>Spielstand von ${esc(prName(ich()))} löschen</button>`,'Einstellungen')}
 
@@ -260,7 +260,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-z
   if('kick'in d){b.classList.remove('los');void b.offsetWidth;b.classList.add('los');return Ton.play('kick')}
   if('ziel'in d)return elfZiel(+d.ziel);if('elf'in d)return elfTu(d.elf);
   if('lvl'in d){store.lvl=+d.lvl;save();Ton.play('tip');document.querySelectorAll('[data-lvl]').forEach(x=>x.setAttribute('aria-pressed',x==b));if($('#kregel'))$('#kregel').textContent=kRegel(store.lvl);return}
-  if('thema'in d)return neueRunde(d.thema);if('antw'in d)return antwort(+d.antw);if('weiter'in d)return weiter();if('zusatz'in d)return zusatzfragen();if('schluss'in d)return weiter(true);
+  if('thema'in d)return neueRunde(d.thema);if('antw'in d)return antwort(+d.antw);if('weiter'in d)return weiter();if('rhilfe'in d)return rhMehr();if('zusatz'in d)return zusatzfragen();if('schluss'in d)return weiter(true);
   if('ende'in d)return modal(`<h2>Willst du aufhören?</h2><div class="reihe-b"><button class="weiter" data-zu>Weiterspielen</button><button class="hell" data-anderes>Aufhören</button></div>`,'Quiz beenden');
   if('nochmal'in d)return neueRunde(R.th);if('anderes'in d){R=null;return zeig('quiz')}
   if('code'in d)return codeTu(d.code,b);if('prof'in d)return profTu(d.prof,b);if('pok'in d)return pokTu(d.pok);if('teamseite'in d)return zurTeamseite(d.teamseite);
@@ -274,7 +274,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a,[data-z
   if('film'in d){Ton.stop();return modal(`<h2>${esc(d.titel)}</h2><div class="yt"><iframe src="https://www.youtube-nocookie.com/embed/${d.film}?autoplay=1&rel=0&playsinline=1&hl=de" title="${esc(d.titel)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p>Von ${esc(d.von)}. <a href="https://www.youtube.com/watch?v=${d.film}" target="_blank" rel="noopener">Läuft nicht? Auf YouTube öffnen</a></p>`,d.titel)}
   if('einst'in d)return einst();
   if('set'in d){store[d.set]=!store[d.set];save();const on=d.set=='mute'?!store.mute:store[d.set];b.setAttribute('aria-checked',on);if(d.set=='slow')speak('So klinge ich jetzt.');else if(on)Ton.play('tip');return}
-  if('reset'in d){if(b.dataset.reset!='ja'){b.dataset.reset='ja';b.textContent='Wirklich alles löschen? Noch einmal tippen.';return}const{auto,slow,mute,kino,klebfilm}=store;Object.assign(store,NEU(),{auto,slow,mute,kino,klebfilm});HB.i=0;R=null;save();gehe();return toast('Spielstand gelöscht')}
+  if('reset'in d){if(b.dataset.reset!='ja'){b.dataset.reset='ja';b.textContent='Wirklich alles löschen? Noch einmal tippen.';return}const{auto,slow,mute,kino,klebfilm,rechenhilfe}=store;Object.assign(store,NEU(),{auto,slow,mute,kino,klebfilm,rechenhilfe});HB.i=0;R=null;save();gehe();return toast('Spielstand gelöscht')}
   if(b.matches('a[href^="#"]')){Ton.play('tip');if(b.hash==location.hash){e.preventDefault();gehe()}}});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.id=='tsuche'){const q=norm(t.value.trim());let n=0;document.querySelectorAll('.gruppen section').forEach(s=>{let k=0;s.querySelectorAll('a').forEach(a=>{const ok=a.dataset.n.includes(q);a.hidden=!ok;k+=ok});s.hidden=!k;n+=k});$('.leer').hidden=n>0;return}
