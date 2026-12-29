@@ -101,7 +101,7 @@ function kinoStop(){if(!KI)return;const k=KI;KI=null;cancelAnimationFrame(k.raf)
 // Spielt einen Film. Das Versprechen liefert true, wenn er zu Ende ist oder übersprungen wurde, false beim Verlassen der Seite.
 const kino=(gut,ruf)=>new Promise(fertig=>{kinoStop();const art=gut?'tor':'kein',st=kinoStapel[art];if(!st.length){st.push(...mix([...KINO[art]]));if(st.length>1&&st.at(-1)==kinoStapel['alt'+art])st.unshift(st.pop())}const v=kinoStapel['alt'+art]=st.pop(),box=document.createElement('section');
   box.className='kino';box.setAttribute('aria-label','Torschuss');box.innerHTML=`<div class="kbild"></div><p class="kname"></p><p class="kruf" role="status"></p><button class="hell kskip" aria-label="Film überspringen">Überspringen ${ic('next')}</button>`;document.body.append(box);
-  const b=kinoBuehne(v,gut,box.firstChild),k=KI={box,fertig,raf:0},zu=()=>{if(KI!==k)return;KI=null;cancelAnimationFrame(k.raf);box.classList.add('raus');setTimeout(()=>box.remove(),220);fertig(true)};let t=0,alt=null,ton=b.ton.slice(),da=false;
+  const b=kinoBuehne(v,gut,box.firstChild),k=KI={box,fertig,raf:0},zu=()=>{if(KI!==k)return;KI=null;cancelAnimationFrame(k.raf);box.classList.add('kaus');setTimeout(()=>box.remove(),220);fertig(true)};let t=0,alt=null,ton=b.ton.slice(),da=false;
   box.onclick=e=>{e.stopPropagation();zu()};box.querySelector('.kskip').focus({preventScroll:true});b.male(0);
   k.raf=requestAnimationFrame(function f(n){if(KI!==k)return;if(alt!=null)t+=Math.min(100,n-alt);alt=n;b.male(t);ton=ton.filter(x=>x[0]>t||(Ton.play(x[1]),false));
     if(!da&&t>b.treffer+60){da=true;box.classList.add(gut?'gut':'schade');box.querySelector('.kruf').textContent=ruf||v.r;box.querySelector('.kname').textContent=v.n;if(gut)konfetti(110,box.querySelector('#kjubel'))}

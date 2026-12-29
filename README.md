@@ -31,3 +31,5 @@ Profile und Pokale: `extras.js`. Die Ziele für Pokale stehen in `ZIELE`.
 Übertragungscode: `code.js`. Der Code gilt nur, solange die Kartenliste in `data.js` gleich bleibt. QR-Code: `qr.js`, qrcode-generator 2.0.4 von Kazuhiko Arase (MIT).
 
 Torschuss-Film: `kino.js`. Jede Zeile in `KINO` ist eine Variante, oben die Tore, unten die Abwehr.
+
+Karten pro Quiz: 1 + Stufe für das Mitspielen, je eine mehr für den zweiten und dritten Stern (`sterneFuer` in `app.js`).
