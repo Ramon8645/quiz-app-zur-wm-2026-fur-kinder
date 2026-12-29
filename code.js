@@ -8,6 +8,7 @@ function packen(s,p){const N=kartenNr(),b=[CV,N.probe>>8,N.probe&255],z=n=>{n=Ma
   const liste=l=>{z(l.length);let v=0;l.forEach(i=>{z(i-v);v=i})},nr=l=>l.filter(i=>N.has(i)).map(i=>N.get(i)).sort((a,b)=>a-b),h=nr(Object.keys(s.have));
   if(h.length>Math.ceil(PLAYERS.length/8)){b.push(1);const m=new Uint8Array(Math.ceil(PLAYERS.length/8));h.forEach(i=>m[i>>3]|=1<<(i&7));b.push(...m)}else{b.push(0);liste(h)}
   liste(nr(s.neu.filter(i=>s.have[i])));const o=[...new Set(s.offen)].filter(i=>N.has(i)&&!s.have[i]);z(o.length);o.forEach(i=>z(N.get(i)*2+(s.rech[i]?1:0)));
+  z(s.wmp);z(Object.keys(JUBEL).indexOf(s.jubel));z(s.wmt?1:0);if(s.wmt)[s.wmt.l,s.wmt.r,...s.wmt.t.map(c=>TEAMS.findIndex(t=>t.c==c))].forEach(z); // seit dem WM-Turnier, ältere Codes hören vorher auf
   const c=crc(b);b.push(c>>8,c&255);return'WM26-'+btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function auspacken(text){const m=/WM26-([\w-]+)/i.exec(String(text).replace(/\s+/g,''));if(!m)return{fehler:'Das ist kein Album-Code. Er beginnt mit WM26-.'};
   try{const b=Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),d=b.subarray(0,-2);if(b.length<8||crc(d)!=b.at(-2)*256+b.at(-1))return{fehler:'Der Code ist nicht vollständig. Kopiere ihn noch einmal ganz.'};
@@ -16,6 +17,7 @@ function auspacken(text){const m=/WM26-([\w-]+)/i.exec(String(text).replace(/\s+
     const s={};[s.lvl,s.runden,s.tore,s.elf,s.drei,s.meister,s.extra]=Array.from({length:7},z);s.lvl=Math.min(3,Math.max(1,s.lvl));s.fav=TEAMS[z()-1]?.c||'';const tier=TIERE[z()]||'fuchs',l=z(),name=new TextDecoder().decode(Uint8Array.from({length:Math.min(l,60)},B)).slice(0,12);
     let h;if(B()){h=[];for(let k=0;k<Math.ceil(PLAYERS.length/8);k++){const x=B();for(let j=0;j<8;j++)if(x>>j&1)h.push(id(k*8+j))}}else h=liste();
     s.have=Object.fromEntries(h.map(x=>[x,1]));s.neu=liste().filter(x=>s.have[x]);s.offen=[];s.rech={};for(let k=z();k--;){const x=z(),q=id(x>>1);s.offen.push(q);if(x&1)s.rech[q]=rechnung(s.lvl)}
+    if(i<d.length){s.wmp=z();s.jubel=Object.keys(JUBEL)[z()]||'huepf';if(z()){const l=z(),r=z(),t=Array.from({length:16},()=>TEAMS[z()]?.c);if(l>0&&l<4&&r<4&&t.every(Boolean)&&new Set(t).size==16)s.wmt={l,r,t}}}
     return{s,name,tier,n:h.length}}catch{return{fehler:'Der Code ist beschädigt. Kopiere ihn noch einmal ganz.'}}}
 
 /* ---------- Fenster ---------- */
@@ -32,8 +34,8 @@ function codeVorschau(t){const c=auspacken(t);if(c.fehler)return codeLesen(t,c.f
   ${PR.liste.filter(p=>p!=da&&!leer.includes(p)).map(p=>`<button class="cersetz" data-code="nimm" data-id="${esc(p.id)}" data-frag="1">Album von ${esc(prName(p))} ersetzen (${n(kz(p))})</button>`).join('')}
   <p>${da||neu?'„Album holen“ lässt alle anderen Alben auf diesem Gerät, wie sie sind.':'Es gibt schon 6 Kinder auf diesem Gerät. Du kannst ein Album ersetzen.'}</p>`,'Album holen')}
 function codeNimm(b){const c=CO,{id,frag}=b.dataset;if(!c)return;if(frag&&!b.dataset.ja){b.dataset.ja=1;b.textContent='Wirklich ersetzen? Das alte Album ist dann weg. Noch einmal tippen.';return}
-  CO=null;let z=id;const{auto,slow,mute,kino,klebfilm,rechenhilfe}=store;if(id=='+'){z='p'+Date.now().toString(36);PR.liste.push({id:z,name:c.name,tier:c.tier})}else Object.assign(PR.liste.find(p=>p.id==id),{tier:c.tier},c.name?{name:c.name}:{});
-  wechsle(z);Object.assign(store,NEU(),{auto,slow,mute,kino,klebfilm,rechenhilfe},c.s);pruefe({});store.extra=c.s.extra;save(); // Pokale ergeben sich aus dem Spielstand, Extra-Packungen kommen aus dem Code
+  CO=null;let z=id;const{auto,slow,mute,kino,klebfilm,rechenhilfe,elfshow}=store;if(id=='+'){z='p'+Date.now().toString(36);PR.liste.push({id:z,name:c.name,tier:c.tier})}else Object.assign(PR.liste.find(p=>p.id==id),{tier:c.tier},c.name?{name:c.name}:{});
+  wechsle(z);Object.assign(store,NEU(),{auto,slow,mute,kino,klebfilm,rechenhilfe,elfshow},c.s);pruefe({});store.extra=c.s.extra;save(); // Pokale ergeben sich aus dem Spielstand, Extra-Packungen kommen aus dem Code
   let ok=false;try{ok=JSON.parse(localStorage[prKey(z)]).runden==store.runden}catch{}
   zu();location.hash='start';zeig('start');konfetti(120);Ton.play('tor');toast(ok?`Das Album von ${prName(ich())} ist da!`:'Das Album ist da, aber dieser Browser speichert es nicht.')}
 async function codeTu(a,b){Ton.play('tip');if(a=='menue')return codeMenue();if(a=='zeig')return codeZeigen();if(a=='lies')return codeLesen();if(a=='pruef')return codeVorschau($('#codefeld').value);if(a=='nimm')return codeNimm(b);const f=$('#codefeld'),c=f.value;

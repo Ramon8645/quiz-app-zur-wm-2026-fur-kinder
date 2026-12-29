@@ -6,7 +6,7 @@ const TIERE=['fuchs','loewe','panda','frosch','hase','katze','baer','krake'],TIE
 const PMAX=6,PKEY='wmquiz26-profile';
 const PR=(()=>{const std={akt:'',liste:[{id:'',name:'',tier:'fuchs'}]};try{const p=JSON.parse(localStorage[PKEY]);if(!p.liste?.length)return std;if(!p.liste.some(x=>x.id==p.akt))p.akt=p.liste[0].id;return p}catch{return std}})();
 const prSave=()=>{try{localStorage[PKEY]=JSON.stringify(PR)}catch{}},prKey=id=>'wmquiz26'+(id&&'-'+id),ich=()=>PR.liste.find(x=>x.id==PR.akt),prName=p=>p.name||'Spieler '+(PR.liste.indexOf(p)+1);
-const NEU=()=>({have:{},fav:'',lvl:1,runden:0,tore:0,slow:false,auto:true,mute:false,kino:true,klebfilm:true,rechenhilfe:true,offen:[],rech:{},neu:[],elf:0,drei:0,meister:0,pokale:{},extra:0});
+const NEU=()=>({have:{},fav:'',lvl:1,runden:0,tore:0,slow:false,auto:true,mute:false,kino:true,klebfilm:true,rechenhilfe:true,elfshow:true,offen:[],rech:{},neu:[],elf:0,drei:0,meister:0,pokale:{},extra:0,wmt:null,wmp:0,jubel:'huepf'});
 const laden=id=>{try{return JSON.parse(localStorage[prKey(id)])||{}}catch{return{}}};
 function tierbild(t){if(t=='krake')return`<svg viewBox="-88 -84 176 176" aria-hidden="true">${krake}</svg>`;
   const[f,d,m]={fuchs:['#f0701a','#13204f','#fff'],loewe:['#ffc94d','#c8641b','#fff3d6'],panda:['#fff','#2b3350','#fff'],frosch:['#5ecb5a','#2f9440','#b9f0a6'],hase:['#d9d2c8','#ffb3c1','#fff'],katze:['#8f9bb8','#5d6a8c','#fff'],baer:['#a9713f','#7d4d24','#f0d3ae']}[t],K=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
@@ -20,7 +20,7 @@ function prListe(){PF=null;reden.wer=['Wer spielt? Tipp auf dein Bild.'];
 function prForm(id){const p=PR.liste.find(x=>x.id===id);PF=p?{...p}:{id:null,name:'',tier:TIERE.find(t=>!PR.liste.some(x=>x.tier==t))||'fuchs'};
   modal(`<h2>${p?'Profil ändern':'Neues Kind'}</h2><label class="pname"><span>Name oder Spitzname</span><input id="pname" maxlength="12" autocomplete="off" value="${esc(PF.name)}"></label><h3>Such dir ein Tier aus!</h3><div class="tiere">${TIERE.map(t=>`<button data-prof="tier" data-id="${t}" aria-pressed="${PF.tier==t}" aria-label="${TIERNAME[t]}">${tierbild(t)}</button>`).join('')}</div>
   <div class="reihe-b"><button class="weiter" data-prof="ok">${ic('ok')} Fertig</button></div>${p&&PR.liste.length>1?`<p class="mitte"><button class="pweg" data-prof="weg">Profil und Album löschen</button></p>`:''}`,p?'Profil ändern':'Neues Kind')}
-function wechsle(id){save();for(const k in store)delete store[k];Object.assign(store,NEU(),laden(id));PR.akt=id;prSave();R=E=B=null;HB.i=0;ELFW.t=ELFW.g='';Object.assign(KF,{q:'',t:'',p:'',m:'0',n:60});pruefe({});save()}
+function wechsle(id){save();for(const k in store)delete store[k];Object.assign(store,NEU(),laden(id));PR.akt=id;prSave();R=E=B=null;HB.i=0;ELFW.t=ELFW.g=ELFW.m='';Object.assign(KF,{q:'',t:'',p:'',m:'0',n:60});pruefe({});save()}
 function profTu(a,b){const id=b.dataset.id;Ton.play('tip');
   if(a=='liste')return prListe();if(a=='neu')return prForm();if(a=='edit')return prForm(id);
   if(a=='tier'){PF.tier=id;return document.querySelectorAll('.tiere button').forEach(x=>x.setAttribute('aria-pressed',x==b))}
@@ -33,7 +33,7 @@ function profTu(a,b){const id=b.dataset.id;Ton.play('tip');
 /* ---------- Pokale ---------- */
 // Jedes erreichte Ziel und jedes volle Team bringt einen Pokal und eine Extra-Packung.
 const tops=()=>PLAYERS.filter(p=>istTop(p)&&store.have[p.id]).length;
-const ZIELE=[{id:'k',n:'Karten sammeln',w:()=>count(),z:[1,10,25,50,100,200,400,800,1248]},{id:'s',n:'Topspieler sammeln',w:tops,z:[1,5,15,30,45]},{id:'r',n:'Quizrunden schaffen',w:()=>store.runden,z:[3,10,25,50,100]},{id:'d',n:'Drei Sterne holen',w:()=>store.drei,z:[1,5,15,40]},{id:'m',n:'Drei Sterne als Weltmeister',w:()=>store.meister,z:[1,5,15]},{id:'e',n:'Elfmeterschießen gewinnen',w:()=>store.elf||0,z:[1,5,15,40]},{id:'t',n:'Tore schießen',w:()=>store.tore,z:[25,100,300,1000]}];
+const ZIELE=[{id:'k',n:'Karten sammeln',w:()=>count(),z:[1,10,25,50,100,200,400,800,1248]},{id:'s',n:'Topspieler sammeln',w:tops,z:[1,5,15,30,45]},{id:'r',n:'Quizrunden schaffen',w:()=>store.runden,z:[3,10,25,50,100]},{id:'d',n:'Drei Sterne holen',w:()=>store.drei,z:[1,5,15,40]},{id:'m',n:'Drei Sterne als Weltmeister',w:()=>store.meister,z:[1,5,15]},{id:'e',n:'Elfmeterschießen gewinnen',w:()=>store.elf||0,z:[1,5,15,40]},{id:'w',n:'WM-Turnier gewinnen',w:()=>store.wmp||0,z:[1,3,10]},{id:'t',n:'Tore schießen',w:()=>store.tore,z:[25,100,300,1000]}];
 const METALL=[['#e39a5b','#b96b30'],['#dfe6f5','#9ba8c4'],['#ffd21f','#e8a800']],becher=(i,n)=>{const[a,b]=METALL[n==1?2:Math.floor(i/(n-1)*2+.001)];return pokal.replace(/#ffd21f/g,a).replace(/#e8a800/g,b)};
 function pruefe(P){P.pok??=[];const da=(id,text,bild)=>{if(store.pokale[id])return;store.pokale[id]=1;store.extra++;P.pok.push({text,bild})};
   for(const z of ZIELE){const w=z.w();z.z.forEach((x,i)=>w>=x&&da(z.id+x,`${z.n}: ${x}`,becher(i,z.z.length)))}
