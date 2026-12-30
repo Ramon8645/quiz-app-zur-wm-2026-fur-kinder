@@ -58,16 +58,17 @@ async function blaettern(z){z=Math.max(0,Math.min(SEITEN,z));const alt=sicht(HB.
 const blattTu=d=>!G&&blaettern(d=='+'?sicht(HB.i).at(-1)+1:d=='-'?sicht(HB.i)[0]-1:+d);
 
 /* ---------- Automatisches Einkleben ---------- */
-// Läuft von allein: Das Album schlägt die richtige Seite auf, die Karte fliegt auf ihren Platz, dann kommt die nächste. Danach klappt es zu und es geht zum Start.
+// Läuft von allein: Das Album schlägt die richtige Seite auf, die Karte fliegt auf ihren Platz, dann kommt die nächste. Danach klappt es zu und es geht dorthin zurück, wo die Packung geöffnet wurde.
 let G=null;const warte=ms=>new Promise(r=>setTimeout(r,ms)),ruhe=ms=>calm.matches?0:ms;
 const offeneNeue=()=>store.neu.filter(i=>pid[i]&&store.have[i]).sort((a,b)=>seiteVon(a)-seiteVon(b)||pid[a].nr-pid[b].nr);
 function klebStop(){if(!G)return;G=null;$('#klebe')?.remove();document.querySelectorAll('.flieg').forEach(x=>x.remove());document.body.classList.remove('klebt')}
 // Ohne Animation (Einstellungen): alle neuen Karten sofort einkleben. Liefert die Anzahl.
 function klebSofort(){const l=offeneNeue();store.neu=[];save();if(l.length)Ton.play('karte');return l.length}
-function einkleben(){if(store.klebfilm===false){const n=klebSofort(),t=n==1?'Deine Karte ist eingeklebt!':`Alle ${n} Karten sind eingeklebt!`;location.hash='start';if(n)setTimeout(()=>{const b=$('#blase');if(route!='start'||!b)return;b.textContent=t;b.setAttribute('role','status');konfetti(90);if(store.auto)speak(t)},250);return}
-  KF.m='0';HB.i=0;location.hash='karten';let n=0;(function los(){if(route=='karten'&&$('#heft'))setTimeout(()=>route=='karten'&&klebStart(),ruhe(450));else if(n++<20)setTimeout(los,50)})()}
-function klebStart(id){if(G||HB.lock||!$('#heft'))return;if(store.klebfilm===false){if(klebSofort()){const y=scrollY;zeig('karten');scrollTo(0,y);konfetti(60)}return}const l=offeneNeue();store.neu=l;if(!l.length)return;if(id)l.unshift(...l.splice(l.indexOf(id),1));
-  G={liste:l.slice(),n:l.length,da:new Set,id:null,frei:false};document.body.classList.add('klebt');const e=document.createElement('section');e.id='klebe';e.setAttribute('aria-label','Karten einkleben');document.body.append(e);klebWeiter()}
+const zurueckZu=r=>{B=null;if(location.hash=='#'+r){gehe();scrollTo(0,0)}else location.hash=r};
+function einkleben(){const von=route=='pokale'?B?.von||'pokale':route;if(store.klebfilm===false){const n=klebSofort(),t=n==1?'Deine Karte ist eingeklebt!':`Alle ${n} Karten sind eingeklebt!`;zurueckZu(von);if(n)setTimeout(()=>{if(route!=von)return;toast(t);konfetti(90);if(store.auto)speak(t)},250);return}
+  KF.m='0';HB.i=0;location.hash='karten';let n=0;(function los(){if(route=='karten'&&$('#heft'))setTimeout(()=>route=='karten'&&klebStart(null,von),ruhe(450));else if(n++<20)setTimeout(los,50)})()}
+function klebStart(id,von='karten'){if(G||HB.lock||!$('#heft'))return;if(store.klebfilm===false){if(klebSofort()){const y=scrollY;zeig('karten');scrollTo(0,y);konfetti(60)}return}const l=offeneNeue();store.neu=l;if(!l.length)return;if(id)l.unshift(...l.splice(l.indexOf(id),1));
+  G={von,liste:l.slice(),n:l.length,da:new Set,id:null,frei:false};document.body.classList.add('klebt');const e=document.createElement('section');e.id='klebe';e.setAttribute('aria-label','Karten einkleben');document.body.append(e);klebWeiter()}
 async function klebWeiter(){const g=G,id=g.liste[0],e=$('#klebe');if(!id)return klebFertig();const p=pid[id];g.id=null;e.className='weg';
   if(!sicht(HB.i).includes(seiteVon(id))){await blaettern(seiteVon(id));if(G!==g)return}
   g.id=id;heftZeigen();const z=$('.platz.ziel');if(!z)return klebStop();const r=g.liste.length;
@@ -81,7 +82,7 @@ async function klebe(){const g=G,k=$('.kkarte'),z=$('.platz.ziel');if(!g?.frei||
   if(g.liste.length)$('#klebe').className='weg';await warte(g.n>8?450:750);if(G===g)klebWeiter()}
 function klebAlle(){const g=G;if(!g?.frei)return;g.frei=false;Ton.stop();Ton.play('karte');g.liste.forEach(i=>g.da.add(i));g.liste=[];g.id=null;store.neu=[];save();heftZeigen();klebFertig()}
 async function klebFertig(){const g=G,e=$('#klebe');e.innerHTML=`<div class="kfertig" role="status"><p><b>Super!</b> ${g.n==1?'Deine Karte ist':'Alle Karten sind'} eingeklebt.</p></div>`;e.className='';konfetti(140);Ton.play('tor');if(store.auto)speak(`Super! ${g.n==1?'Deine Karte ist':'Alle Karten sind'} eingeklebt.`);
-  await warte(1700);if(G!==g)return;await albumZu(g);if(G!==g)return;klebStop();HB.i=0;location.hash='start'}
+  await warte(1700);if(G!==g)return;await albumZu(g);if(G!==g)return;klebStop();HB.i=0;zurueckZu(g.von)}
 async function albumZu(g){const h=$('#heft');HB.lock=true;if(calm.matches){HB.i=0;heftZeigen();return warte(700)}
   scrollTo({top:0,behavior:'smooth'});h.classList.add('klappt');await warte(300);if(G!==g)return;Ton.play('blatt');
   const flug=(n,wo,von,bis,ms,easing)=>{const e=document.createElement('div');e.className='flug '+wo;e.innerHTML=seite(n);h.append(e);return e.animate([{transform:`perspective(2000px) rotateY(${von}deg)`},{transform:`perspective(2000px) rotateY(${bis}deg)`}],{duration:ms,easing,fill:'both'}).finished.then(()=>e)};

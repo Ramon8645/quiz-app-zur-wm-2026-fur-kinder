@@ -44,9 +44,9 @@ const extraText=()=>store.extra==1?'1 Extra-Packung':store.extra+' Extra-Packung
 const pokBlock=P=>`${P.pok?.length?`<div class="neupok"><h3>${P.pok.length==1?'Neuer Pokal!':P.pok.length+' neue Pokale!'}</h3><ul>${P.pok.slice(0,4).map(x=>`<li>${x.bild}<b>${esc(x.text)}</b></li>`).join('')}</ul>${P.pok.length>4?`<p>und ${P.pok.length-4} weitere</p>`:''}</div>`:''}${store.extra&&frei().length?`<button class="weiter extra" data-pok="auf">${extraText()} öffnen</button>`:''}`;
 function pokFeier(P){if(!P.pok?.length)return;setTimeout(()=>{if(pk()!==P)return;Ton.play('tor');konfetti(160);if(store.auto)speak(P.pok.length==1?['Du hast einen neuen Pokal gewonnen!',P.pok[0].text]:`Du hast ${P.pok.length} neue Pokale gewonnen!`)},500)}
 let B=null; // Extra-Packung
-function extraAuf(){if(route!='pokale'){location.hash='pokale';if(route!='pokale')zeig('pokale')}
+function extraAuf(){const von=route=='pokale'?B?.von:route;if(route!='pokale'){location.hash='pokale';if(route!='pokale')zeig('pokale')}
   const f=mix(frei());if(!store.extra||!f.length)return;const fav=f.find(p=>p.t.c==store.fav),l=[...new Set([...(fav?[fav]:[]),...f])].slice(0,3);store.extra--;
-  B={fertig:true,neu:mix(l).map(p=>p.id),re:[],auf:[],aus:[],riss:false,k:0,pok:[]};B.re=B.neu.map((_,i)=>i%2?rechnung(store.lvl):null);store.offen.push(...B.neu);B.neu.forEach((id,i)=>{if(B.re[i])store.rech[id]=B.re[i]});save();
+  B={von,fertig:true,neu:mix(l).map(p=>p.id),re:[],auf:[],aus:[],riss:false,k:0,pok:[]};B.re=B.neu.map((_,i)=>i%2?rechnung(store.lvl):null);store.offen.push(...B.neu);B.neu.forEach((id,i)=>{if(B.re[i])store.rech[id]=B.re[i]});save();
   app.innerHTML=`<section class="ergebnis"><div class="e-kopf"><div class="flitz">${fuchs}</div><div><h1>Extra-Packung!</h1><p>Die hast du dir mit einem Pokal verdient.</p></div></div>${packHtml()}<div class="reihe-b"><button class="hell" data-pok="zurueck">Zu den Pokalen</button></div></section>`;scrollTo(0,0);Ton.play('karte')}
 const pokTu=d=>d=='auf'?extraAuf():(location.hash='pokale',zeig('pokale'));
 function pokalSeite(){const n=Object.keys(store.pokale).length,T=[...TEAMS].sort((a,b)=>teamCount(b)-teamCount(a)||(b.c==store.fav)-(a.c==store.fav)||a.n.localeCompare(b.n,'de'));

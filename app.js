@@ -249,6 +249,7 @@ function zeig(r,c){const neu=route!=r||c;route=r;E=B=null;klebStop();kinoStop();
   $('#nav').innerHTML=NAV.map(n=>`<a href="#${n[0]}" ${n[0]==(r=='team'?'teams':r)?'aria-current="page"':''}>${ic(n[2])}<span>${n[1]}</span></a>`).join('');
   if(neu||r=='quiz')scrollTo(0,0);if(r=='quiz'&&R&&!R.fertig){reden.frage=1;if(store.auto&&R.erg[R.i]==null)setTimeout(()=>route=='quiz'&&R&&!R.fertig&&R.erg[R.i]==null&&Ton.any()&&liesFrage(),450)}}
 function gehe(){const code=codeAusLink(),h=location.hash.slice(1)||'start',m=/^team-([a-z]{3})$/.exec(h);
+  if(h=='pokale'&&route==h&&B)return; // offene Extra-Packung nicht überschreiben
   if(h=='quiz'&&R?.fertig&&(R.k??0)>=R.neu.length)R=null; // Runde vorbei und Packung leer: neues Quiz
   m?zeig('team',m[1].toUpperCase()):zeig(['start','quiz','teams','karten','videos','elfer','pokale'].includes(h)?h:'start');if(code)codeVorschau(code)}
 const SPRUCH=()=>{const t=pick(TEAMS);return pick([`Wusstest du das? ${pick(t.f)}`,'Lust auf ein Quiz? Ich halte dir die Daumen!',`„${t.hi}“ sagt man in ${t.n}.`.replace(/in (USA|Schweiz|Türkei|Elfenbeinküste|DR Kongo)/,'in der $1').replace('in der USA','in den USA').replace('in Niederlande','in den Niederlanden').replace(/in (Iran|Irak)/,'im $1').replace('in Senegal','im Senegal')])};
