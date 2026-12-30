@@ -28,7 +28,7 @@ Kartenpackung und Sammelalbum: `album.js`.
 
 Profile und Pokale: `extras.js`. Die Ziele für Pokale stehen in `ZIELE`.
 
-Übertragungscode: `code.js`. Der Code gilt nur, solange die Kartenliste in `data.js` gleich bleibt. QR-Code: `qr.js`, qrcode-generator 2.0.4 von Kazuhiko Arase (MIT).
+Übertragungscode: `code.js`. Der Code gilt nur, solange die Kartenliste in `data.js` gleich bleibt. QR-Code zeigen: `qr.js`, qrcode-generator 2.0.4 von Kazuhiko Arase (MIT). QR-Code scannen mit Kamera oder Foto: `jsqr.js`, jsQR 1.4.0 (Apache 2.0, `lizenzen/jsqr.txt`), wird erst beim Scannen geladen. Die Kamerabilder bleiben auf dem Gerät. Die Kamera braucht https.
 
 Torschuss-Film: `kino.js`. Jede Zeile in `KINO` ist eine Variante, oben die Tore, unten die Abwehr.
 
