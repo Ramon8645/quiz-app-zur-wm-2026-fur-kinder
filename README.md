@@ -32,7 +32,7 @@ Profile und Pokale: `extras.js`. Die Ziele für Pokale stehen in `ZIELE`.
 
 Torschuss-Film: `kino.js`. Jede Zeile in `KINO` ist eine Variante, oben die Tore, unten die Abwehr.
 
-Karten pro Quiz: nur für genügend richtige Antworten beim ersten Versuch (`kAb` und `kFuer` in `app.js`). Kicker ab 5 von 8, Profi ab 6 von 10, Weltmeister ab 5 von 10, danach eine Karte je weiterem Treffer.
+Karten pro Quiz: nur für genügend richtige Antworten beim ersten Versuch (`kAb` und `kFuer` in `app.js`). Auf allen Stufen gibt es ab 4 Treffern die erste Karte, danach eine je weiterem Treffer. Das sind höchstens 5 beim Kicker und 7 bei Profi und Weltmeister.
 
 Ist keine Karte mehr möglich, bietet das Quiz einmal drei Zusatzfragen an (`ZUSATZ`) oder kann beendet werden.
 

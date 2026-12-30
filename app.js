@@ -149,12 +149,12 @@ S.start=()=>{const w=['ESP','ARG','ENG'].map(c=>by[c]),f=by[store.fav];
 
 S.pokale=()=>pokalSeite();
 S.elfer=()=>elferMenue();
-S.quiz=()=>R?R.fertig?ergebnis():frage():kopf('Quiz','start')+`<section class="wahl"><h2 id="wl">Wie schwer soll es sein?</h2><div class="stufe" role="group" aria-labelledby="wl">${[1,2,3].map(i=>`<button data-lvl="${i}" aria-pressed="${store.lvl==i}"><span>${ic('star').repeat(i)}</span>${STUFEN[i].n}<small>${STUFEN[i].d}</small>${frei().length?`<em class="kmenge">${ic('card')} bis ${i+3} Karten</em>`:''}</button>`).join('')}</div>${frei().length?'<p class="kregel" id="kregel">'+kRegel(store.lvl)+'</p>':''}
+S.quiz=()=>R?R.fertig?ergebnis():frage():kopf('Quiz','start')+`<section class="wahl"><h2 id="wl">Wie schwer soll es sein?</h2><div class="stufe" role="group" aria-labelledby="wl">${[1,2,3].map(i=>`<button data-lvl="${i}" aria-pressed="${store.lvl==i}"><span>${ic('star').repeat(i)}</span>${STUFEN[i].n}<small>${STUFEN[i].d}</small>${frei().length?`<em class="kmenge">${ic('card')} bis ${kFuer(i,STUFEN[i].f)} Karten</em>`:''}</button>`).join('')}</div>${frei().length?'<p class="kregel" id="kregel">'+kRegel(store.lvl)+'</p>':''}
   <h2>Such dir ein Thema aus!</h2><div class="themen">${THEMEN.map((t,i)=>`<button data-thema="${t[0]}" class="t${i}">${ic(t[2])}<b>${t[1]}</b></button>`).join('')}</div></section>`;
 // Sterne nach Punkten (erster Versuch 2, zweiter Versuch 1). Drei Sterne bringen immer mindestens eine Karte.
 const sterneFuer=(p,n)=>p>=n*1.6?3:p>=n?2:1;
-// Karten nur für genügend Treffer: Es zählt der erste Versuch. Ab kAb Treffern gibt es die erste Karte, jeder weitere bringt eine mehr, höchstens 3 + Stufe.
-const kAb=l=>STUFEN[l].f-2-l,erstTor=()=>R.erg.filter(x=>x==2).length,kFuer=(l,t)=>Math.max(0,t-kAb(l)+1);
+// Karten nur für genügend Treffer: Es zählt der erste Versuch. Ab kAb Treffern gibt es die erste Karte, jeder weitere bringt eine mehr.
+const kAb=l=>4,erstTor=()=>R.erg.filter(x=>x==2).length,kFuer=(l,t)=>Math.max(0,t-kAb(l)+1);
 const kRegel=l=>`Ab ${kAb(l)} richtigen Antworten bekommst du Karten. Jede weitere richtige bringt eine mehr!${STUFEN[l].v>1?' Es zählt nur der erste Versuch.':''}`;
 function kartenPlan(){let t=0;return R.qs.map((_,i)=>{const gut=R.erg[i]!=null?R.erg[i]==2:!(i==R.i&&R.weg.length);if(gut)t++;return gut&&t>=kAb(R.l)?1:0})}
 const kSicher=()=>Math.min(kFuer(R.l,erstTor()),frei().length),nKarten=n=>n==1?'1 Karte':n+' Karten';
